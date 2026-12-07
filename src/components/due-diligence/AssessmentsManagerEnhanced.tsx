@@ -1148,7 +1148,7 @@ function ScoreVisualizationWrapper({ assessment }: { assessment: Assessment }) {
 
   return (
     <>
-    {(assessment as any).ia_status === 'em_andamento' && (
+    {(assessment as any).ia_status === 'em_andamento' && Date.now() - new Date((assessment as any).ia_iniciado_em ?? 0).getTime() < 10 * 60 * 1000 && (
       <div className="mb-4 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground">
         <AkurisPulse size={16} />
         {t('dueDiligence.assessmentsManagerEnhanced.iaEmAndamento')}

@@ -209,7 +209,9 @@ Deno.serve(async (req: Request) => {
     if (!reivindicado) return json({ error: 'Análise já em andamento', code: 'IN_PROGRESS' }, 409);
     const marcarErro = () => admin.from('due_diligence_assessments').update({ ia_status: 'erro' }).eq('id', assessment_id);
 
-    const aiResp = await fetchAnaliseComReserva('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    let aiResp: Response, dados: any;
+    try {
+    aiResp = await fetchAnaliseComReserva('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
@@ -237,7 +239,12 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'Serviço de IA indisponível', code: 'AI_UNAVAILABLE' }, aiResp.status === 429 ? 429 : 502);
     }
 
-    const dados = await aiResp.json();
+    dados = await aiResp.json();
+    } catch (e) {
+      // Timeout/falha de rede/JSON: devolve a avaliação ao estado "erro" para poder reavaliar já.
+      await marcarErro();
+      throw e;
+    }
     const bruto: string = dados?.choices?.[0]?.message?.content ?? '';
     let parecer: any;
     try {
