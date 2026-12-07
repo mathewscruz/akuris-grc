@@ -1,4 +1,5 @@
 import { useAuth } from '@/components/AuthProvider';
+import { usePermissions } from '@/hooks/usePermissions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -31,14 +32,26 @@ const Configuracoes = () => {
   const isSuperAdmin = userRole === 'super_admin';
   const isAdmin = userRole === 'admin' || isSuperAdmin;
 
+  /*
+    O plano também manda aqui.
+
+    Um cliente que comprou só o canal via «Integrações» (Intune, Google,
+    MeshCentral — que alimentam Ativos, fora do plano) e «Trust Center» (vitrine
+    do programa de segurança). Nenhum dos dois serve o canal e os dois prometem
+    o que a conta não tem. `null` = plano sem recorte: tudo como antes.
+  */
+  const { modulosDoPlano } = usePermissions();
+  const planoInclui = (chave: string) => modulosDoPlano === null || modulosDoPlano.includes(chave);
+  const soCanal = modulosDoPlano !== null && modulosDoPlano.every((m) => m === 'denuncia');
+
   const secoes: SecaoConfig[] = [
     { id: 'usuarios', grupo: 'conta', titulo: t('configGeral.page.tabUsuarios'), icon: IconUsers, palavras: 'mfa permissao perfil convite acesso senha' },
     ...(isAdmin ? [{ id: 'organizacao', grupo: 'conta' as const, titulo: t('configGeral.page.tabOrganizacao'), icon: IconOrg, palavras: 'logo empresa cnpj endereco slug contexto' }] : []),
     { id: 'assinatura', grupo: 'conta', titulo: t('configGeral.page.tabAssinatura'), icon: IconCard, palavras: 'plano creditos ia fatura' },
     ...(isAdmin ? [
-      { id: 'integracoes', grupo: 'plataforma' as const, titulo: t('configGeral.page.tabIntegracoes'), icon: IconPlug, palavras: 'aws intune azure api webhook' },
-      { id: 'denuncia', grupo: 'plataforma' as const, titulo: t('configGeral.page.tabDenuncia'), icon: IconMessage, palavras: 'whistleblowing etica comite canal' },
-      { id: 'trust-center', grupo: 'plataforma' as const, titulo: t('trustCenter.tab'), icon: IconShieldCheck, palavras: 'questionario seguranca publico' },
+      ...(planoInclui('integracoes') ? [{ id: 'integracoes', grupo: 'plataforma' as const, titulo: t('configGeral.page.tabIntegracoes'), icon: IconPlug, palavras: 'aws intune azure api webhook' }] : []),
+      ...(planoInclui('denuncia') ? [{ id: 'denuncia', grupo: 'plataforma' as const, titulo: t('configGeral.page.tabDenuncia'), icon: IconMessage, palavras: 'whistleblowing etica comite canal' }] : []),
+      ...(soCanal ? [] : [{ id: 'trust-center', grupo: 'plataforma' as const, titulo: t('trustCenter.tab'), icon: IconShieldCheck, palavras: 'questionario seguranca publico' }]),
     ] : []),
   ];
   const allowedTabs = secoes.map((s) => s.id);
@@ -145,7 +158,7 @@ const Configuracoes = () => {
           </TabsContent>
         )}
 
-        {isAdmin && (
+        {isAdmin && allowedTabs.includes('integracoes') && (
           <TabsContent value="integracoes">
             <IntegrationHub />
           </TabsContent>
@@ -164,7 +177,7 @@ const Configuracoes = () => {
           </TabsContent>
         )}
 
-        {isAdmin && <TabsContent value="trust-center"><div className="space-y-6"><TrustCenterTab /><QuestionarioSegurancaCard /></div></TabsContent>}
+        {isAdmin && allowedTabs.includes('trust-center') && <TabsContent value="trust-center"><div className="space-y-6"><TrustCenterTab /><QuestionarioSegurancaCard /></div></TabsContent>}
 
         <TabsContent value="assinatura">
           <div className="space-y-6">

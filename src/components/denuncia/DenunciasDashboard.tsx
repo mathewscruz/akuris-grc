@@ -81,9 +81,8 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
       supabase.from('denuncias_configuracoes').select('token_publico').eq('empresa_id', empresaId).maybeSingle(),
       supabase.from('empresas').select('slug').eq('id', empresaId).maybeSingle(),
     ]);
-    const url = emp?.slug
-      ? `${window.location.origin}/${emp.slug}/denuncia`
-      : cfg?.token_publico ? `${window.location.origin}/denuncia/externa/${cfg.token_publico}` : '';
+    /* Sem slug o link por token não chega ao formulário: não se copia link morto. */
+    const url = emp?.slug && cfg ? `${window.location.origin}/${emp.slug}/denuncia` : '';
     if (!url) { sonnerToast.error(t('canalExperience.copyFailed')); return; }
     try {
       await navigator.clipboard.writeText(url);

@@ -96,7 +96,10 @@ describe('o e-mail não leva o caso', () => {
     };
     find(ast);
     expect(corpo).toBeDefined();
-    const permitidos = new Set(['emailDocument', 'emailAction', 'escapeHtml', 'linha', 'url', 'en', 'destino']);
+    // `viaExterna`: a autoridade para denúncia externa que a Lei n.º 93/2021
+    // (art. 11.º/1) manda indicar com a acusação de recebimento. Vem da
+    // configuração do canal, não do caso, e é escapada antes de entrar aqui.
+    const permitidos = new Set(['emailDocument', 'emailAction', 'escapeHtml', 'linha', 'url', 'en', 'destino', 'viaExterna']);
     const campos: string[] = [];
     const proibidos: string[] = [];
     const inspect = (node: ts.Node) => {

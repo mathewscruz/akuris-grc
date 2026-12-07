@@ -138,6 +138,29 @@ serve(async (req: Request): Promise<Response> => {
     const site = Deno.env.get('SITE_URL') ?? 'https://akuris.pt';
     const url = `${site}/${destino.empresa_slug}/denuncia/consulta`;
 
+    /*
+      Acusar o recebimento não chega: a Lei n.º 93/2021 (art. 11.º/1) manda, no
+      mesmo prazo de 7 dias, informar quem denunciou de que pode apresentar
+      denúncia externa e a quem. É a única informação que este e-mail acrescenta
+      ao «houve novidade» — e não diz nada sobre o caso.
+    */
+    let viaExterna = '';
+    if (motivo === 'recebimento') {
+      const { data: cfg } = await supabase
+        .from('denuncias_configuracoes')
+        .select('orgao_externo_nome, orgao_externo_url')
+        .eq('empresa_id', denuncia.empresa_id)
+        .maybeSingle();
+      const orgao = cfg?.orgao_externo_nome?.trim();
+      const link = cfg?.orgao_externo_url && /^https?:\/\//i.test(cfg.orgao_externo_url) ? cfg.orgao_externo_url : null;
+      const quem = orgao
+        ? (link ? `<a href="${escapeHtml(link)}">${escapeHtml(orgao)}</a>` : escapeHtml(orgao))
+        : (en ? 'the competent authorities' : 'as autoridades competentes');
+      viaExterna = `<p>${en
+        ? `You may also submit an external report to ${quem}.`
+        : `Pode também apresentar uma denúncia externa junto de ${quem}.`}</p>`;
+    }
+
     const assunto = en
       ? `Update on your case ${destino.protocolo}`
       : `Atualização no seu processo ${destino.protocolo}`;
@@ -147,6 +170,7 @@ serve(async (req: Request): Promise<Response> => {
       <p>${en
         ? `Open the channel of ${escapeHtml(destino.empresa_nome)} using your protocol number and tracking code. This email does not include the tracking code or case details.`
         : `Abra o canal de ${escapeHtml(destino.empresa_nome)} usando seu protocolo e código de acompanhamento. Este e-mail não inclui o código nem detalhes do caso.`}</p>
+      ${viaExterna}
       ${emailAction(en ? "Open the channel" : "Abrir o canal", url, en ? "en" : "pt")}
       <p style="margin:20px 0 0;font-size:13px">${en ? "Protocol" : "Protocolo"}: ${escapeHtml(destino.protocolo)}. ${en ? "If you did not submit a report, ignore this message." : "Se não enviou um relato, ignore esta mensagem."}</p>
     `, { locale: en ? "en" : "pt", eyebrow: en ? "Whistleblowing channel" : "Canal de denúncias", preheader: linha });

@@ -150,9 +150,24 @@ const handler = async (req: Request): Promise<Response> => {
     };
     const companyName = denuncia.empresa?.nome || 'Akuris';
 
+    /*
+      O e-mail diz QUE chegou uma denúncia, nunca O QUE ela conta.
+
+      Levava o título e o relato inteiro. O e-mail sai do perímetro — e a lista
+      inclui `emails_notificacao`, endereços livres que nem precisam de estar
+      no comité. A Lei n.º 93/2021 (art. 18.º) e a Diretiva (art. 16.º) exigem
+      que só pessoas autorizadas tenham acesso ao conteúdo; uma caixa de correio
+      partilhada ou reencaminhada não é uma delas. Vai o protocolo, a categoria
+      e a gravidade — o bastante para a triagem — e o relato fica no canal,
+      atrás de login com segundo fator.
+    */
+    const idioma = String(config.idioma_padrao ?? 'pt');
+    const emailLocale = idioma.startsWith('en') ? 'en' : 'pt';
+    const dataLocale = idioma === 'pt' ? 'pt-PT' : idioma === 'en' ? 'en-GB' : 'pt-BR';
+    const site = (Deno.env.get('SITE_URL') ?? 'https://akuris.pt').replace(/\/+$/, '');
     const emailHtml = operationalEmail("report", {
-      item: denuncia.titulo, code: denuncia.protocolo, description: denuncia.descricao, company: companyName, severity: gravidadeMap[denuncia.gravidade] || denuncia.gravidade, type: denuncia.anonima ? "Anônima" : "Identificada", category: denuncia.categoria?.nome, date: new Date(denuncia.created_at).toLocaleString("pt-BR"), tone: severidadeCanonica(denuncia.gravidade) === "critico" ? "danger" : "warning", url: "https://akuris.pt/denuncia"
-    });
+      item: emailLocale === 'en' ? `Report ${denuncia.protocolo}` : `Denúncia ${denuncia.protocolo}`, code: denuncia.protocolo, company: companyName, severity: gravidadeMap[denuncia.gravidade] || denuncia.gravidade, type: denuncia.anonima ? (emailLocale === 'en' ? "Anonymous" : idioma === 'pt-BR' ? "Anônima" : "Anónima") : (emailLocale === 'en' ? "Identified" : "Identificada"), category: denuncia.categoria?.nome, date: new Date(denuncia.created_at).toLocaleString(dataLocale, { timeZone: dataLocale === 'pt-BR' ? 'America/Sao_Paulo' : 'Europe/Lisbon' }), tone: severidadeCanonica(denuncia.gravidade) === "critico" ? "danger" : "warning", url: `${site}/denuncia`
+    }, emailLocale);
 
     const emailPromises = Array.from(emailList).map(async (email) => {
       try {

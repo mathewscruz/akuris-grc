@@ -3823,6 +3823,10 @@ export type Database = {
         Row: {
           anonima: boolean | null
           categoria_id: string | null
+          conservacao_motivo: string | null
+          conservacao_suspensa: boolean
+          conservacao_suspensa_em: string | null
+          conservacao_suspensa_por: string | null
           created_at: string | null
           data_acusacao_recebimento: string | null
           data_atribuicao: string | null
@@ -3865,6 +3869,10 @@ export type Database = {
         Insert: {
           anonima?: boolean | null
           categoria_id?: string | null
+          conservacao_motivo?: string | null
+          conservacao_suspensa?: boolean
+          conservacao_suspensa_em?: string | null
+          conservacao_suspensa_por?: string | null
           created_at?: string | null
           data_acusacao_recebimento?: string | null
           data_atribuicao?: string | null
@@ -3906,6 +3914,10 @@ export type Database = {
         Update: {
           anonima?: boolean | null
           categoria_id?: string | null
+          conservacao_motivo?: string | null
+          conservacao_suspensa?: boolean
+          conservacao_suspensa_em?: string | null
+          conservacao_suspensa_por?: string | null
           created_at?: string | null
           data_acusacao_recebimento?: string | null
           data_atribuicao?: string | null

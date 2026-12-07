@@ -19,7 +19,8 @@ export default function DenunciaExternaRedirect() {
       try {
         const company = token ? await fetchEmpresaPublicaPorToken(token) : null;
         if (!active) return;
-        if (company?.canal_ativo) navigate(`/${company.slug}/denuncia`, { replace: true });
+        /* Sem identificador público não há canal para onde ir: era `/null/denuncia`. */
+        if (company?.canal_ativo && company.slug) navigate(`/${company.slug}/denuncia`, { replace: true });
         else setState('unavailable');
       } catch {
         if (active) setState('error');

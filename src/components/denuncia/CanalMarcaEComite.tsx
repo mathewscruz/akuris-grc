@@ -36,6 +36,10 @@ import { IconDelete, IconAdd } from '@/components/icons';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/lib/toast';
 import { LOCALE_OPTIONS } from '@/components/LanguageSelector';
+import { useJurisdicao } from '@/hooks/useJurisdicao';
+
+/** Lei n.º 93/2021, art. 20.º: pelo menos cinco anos. */
+const RETENCAO_MINIMA_PT = 60;
 
 interface Config {
   id: string;
@@ -63,6 +67,8 @@ export function CanalMarcaEComite() {
   const { empresaId } = useEmpresaId();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+  const { codigo: jurisdicao } = useJurisdicao();
+  const exigeCincoAnos = jurisdicao === 'PT_EU';
   const [salvando, setSalvando] = useState(false);
   const [novoMembro, setNovoMembro] = useState('');
 
@@ -141,6 +147,11 @@ export function CanalMarcaEComite() {
     let validUrl = !url;
     if (url) { try { const parsed = new URL(url); validUrl = ['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password; } catch { validUrl = false; } }
     if ((color && !/^#[\da-f]{6}$/i.test(color)) || !validUrl || !validDays) { toast.error(t('canalExperience.brandInvalid')); return; }
+    /* Menos de cinco anos em Portugal é apagar antes do que a lei manda guardar. */
+    if (exigeCincoAnos && Number(valor('retencao_meses') ?? 60) < RETENCAO_MINIMA_PT) {
+      toast.error(t('denunciasAdmin.marca.retencaoMinimaPt'));
+      return;
+    }
     setSalvando(true);
     try {
       const { error } = await supabase
@@ -161,6 +172,7 @@ export function CanalMarcaEComite() {
       if (error) throw error;
       setRascunho({});
       queryClient.invalidateQueries({ queryKey: ['denuncia-config-marca', empresaId] });
+      queryClient.invalidateQueries({ queryKey: ['canal-readiness', empresaId] });
       toast.success(t('denunciasAdmin.marca.salvo'));
     } catch {
       toast.error(t('denunciasAdmin.marca.erroSalvar'));
@@ -339,11 +351,14 @@ export function CanalMarcaEComite() {
               <Input
                 id="retencao"
                 type="number"
-                min={1}
+                min={exigeCincoAnos ? RETENCAO_MINIMA_PT : 1}
                 value={valor('retencao_meses') ?? 60}
                 onChange={(e) => setRascunho({ ...rascunho, retencao_meses: Number(e.target.value) })}
               />
               <p className="text-micro text-muted-foreground">{t('denunciasAdmin.marca.retencaoAjuda')}</p>
+              {exigeCincoAnos && (
+                <p className="text-micro text-muted-foreground">{t('denunciasAdmin.marca.retencaoMinimaPt')}</p>
+              )}
             </div>
           </div>
 
