@@ -46,13 +46,15 @@ export function ConfiguracoesDenuncia() {
   const [loadFailed, setLoadFailed] = useState(false);
   const { toast } = useToast();
 
-  // Endereço público do canal: preferimos o URL amigável com slug, mas o canal
-  // também é acessível pelo token enquanto a empresa não define o identificador.
-  const publicChannelUrl = empresaSlug
-    ? `${window.location.origin}/${empresaSlug}/denuncia`
-    : config?.token_publico
-      ? `${window.location.origin}/denuncia/externa/${config.token_publico}`
-      : '';
+  /*
+    Endereço público do canal: só existe com identificador (slug).
+
+    Havia um recurso pelo token para empresas sem slug — mas o token só
+    redireciona para `/<slug>/denuncia`, e o registo público exige o slug. Sem
+    ele o link mostrado aqui (e o QR impresso a partir dele) não levava a lado
+    nenhum. Sem slug, a tela pede para o definir em vez de oferecer um link morto.
+  */
+  const publicChannelUrl = empresaSlug ? `${window.location.origin}/${empresaSlug}/denuncia` : '';
 
   const copiarLinkPublico = async () => {
     if (!publicChannelUrl) return;
@@ -220,36 +222,6 @@ export function ConfiguracoesDenuncia() {
     } catch { sonnerToast.error(t('canalExperience.copyFailed')); }
   };
 
-  const regenerarToken = async () => {
-    if (!config?.id) return;
-
-    try {
-      const novoToken = await gerarToken();
-      if (!novoToken) throw new Error('Erro ao gerar token');
-
-      const { error } = await supabase
-        .from('denuncias_configuracoes')
-        .update({ token_publico: novoToken })
-        .eq('id', config.id)
-          .eq('empresa_id', empresaId!).select('id').single();
-
-      if (error) throw error;
-
-      toast({
-        title: t('denunciasAdmin.config.saved'),
-        description: t('denunciasAdmin.config.tokenRegenerated')
-      });
-
-      carregarConfiguracao();
-    } catch (error) {
-      console.error('Erro ao regenerar token:', error);
-      toast({
-        title: t('denunciasAdmin.config.errorRegenerate'),
-        description: t('denunciasAdmin.config.errorRegenerate'),
-        variant: "destructive"
-      });
-    }
-  };
 
   if (loading || empresaLoading) {
     return (
@@ -304,14 +276,7 @@ export function ConfiguracoesDenuncia() {
                     ? t('denunciasAdmin.config.statusActive')
                     : t('denunciasAdmin.config.statusInactive')}
                 </Chip>
-                {empresaSlug ? (
-                  <Badge variant="success">{t('denunciasAdmin.config.friendlyUrls')}</Badge>
-                ) : (
-                  <Button variant="outline" size="sm" onClick={regenerarToken}>
-                    <IconRefresh className="h-4 w-4 mr-1" />
-                    {t('denunciasAdmin.config.regenerateLink')}
-                  </Button>
-                )}
+                <Badge variant="success">{t('denunciasAdmin.config.friendlyUrls')}</Badge>
               </div>
 
               <div className="space-y-2">

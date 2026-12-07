@@ -52,6 +52,8 @@ import { DenunciaApuracao } from './DenunciaApuracao';
 import { DenunciaReunioes } from './DenunciaReunioes';
 import { DenunciaAnexos } from './DenunciaAnexos';
 import { DenunciaConverter } from './DenunciaConverter';
+import { DenunciaConservacao } from './DenunciaConservacao';
+import { encerrada as jaEncerrada, ESTADOS_ENCERRADOS } from '@/lib/prazo-da-denuncia';
 import { avisarDenunciante } from '@/lib/avisar-denunciante';
 
 interface DenunciaDialogProps {
@@ -91,7 +93,20 @@ export function DenunciaDialog({
     parecer_final: denuncia.parecer_final || '',
     resultado: denuncia.resultado || '',
     medidas_adotadas: denuncia.medidas_adotadas || '',
+    comunicacao_resultado: '',
   });
+
+  /*
+    Fechar o caso é também dizer a quem denunciou como acabou.
+
+    A Lei n.º 93/2021 (art. 11.º) obriga a comunicar ao denunciante as medidas
+    adotadas e a sua fundamentação, e a dar-lhe o resultado da análise se o
+    pedir, em 15 dias após a conclusão. A conversa é a única via que chega a
+    quem denunciou — anónimo incluído — e fechar sem escrever nela deixava a
+    obrigação por cumprir em silêncio.
+  */
+  const vaiEncerrar =
+    ESTADOS_ENCERRADOS.includes(formData.status) && !jaEncerrada(denuncia);
 
   /*
     `empresaId` chega depois do primeiro render.
@@ -147,6 +162,15 @@ export function DenunciaDialog({
   };
 
   const handleSalvar = async () => {
+    const comunicacao = formData.comunicacao_resultado.trim();
+    if (vaiEncerrar && !comunicacao) {
+      toast({
+        title: t('denunciasAdmin.encerramento.obrigatoria'),
+        description: t('denunciasAdmin.encerramento.obrigatoriaAjuda'),
+        variant: 'destructive',
+      });
+      return;
+    }
     setSaving(true);
     try {
       const statusAnterior = denuncia.status;
@@ -203,6 +227,17 @@ export function DenunciaDialog({
           });
 
         if (movError) throw movError;
+
+        if (vaiEncerrar && comunicacao) {
+          const { error: msgError } = await supabase.from('denuncias_mensagens').insert({
+            denuncia_id: denuncia.id,
+            empresa_id: denuncia.empresa_id,
+            autor_tipo: 'comite',
+            autor_id: sessao?.user?.id ?? null,
+            mensagem: comunicacao,
+          });
+          if (msgError) throw msgError;
+        }
 
         /* Só quando o estado mudou mesmo: gravar o parecer sem mexer no
            andamento não é novidade para quem espera notícias. */
@@ -594,6 +629,22 @@ export function DenunciaDialog({
                 {t('denunciasAdmin.dialog.parecerInterno')}
               </p>
             </div>
+
+            {vaiEncerrar && (
+              <div className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-4">
+                <Label htmlFor="comunicacao-resultado">{t('denunciasAdmin.encerramento.rotulo')}</Label>
+                <Textarea
+                  id="comunicacao-resultado"
+                  rows={4}
+                  value={formData.comunicacao_resultado}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, comunicacao_resultado: e.target.value }))}
+                  placeholder={t('denunciasAdmin.encerramento.placeholder')}
+                />
+                <p className="text-micro text-muted-foreground">{t('denunciasAdmin.encerramento.ajuda')}</p>
+              </div>
+            )}
+
+            <DenunciaConservacao denuncia={denuncia} onAtualizado={onDenunciaAtualizada} />
 
             {/* O que a denúncia gera no resto do GRC. Fica depois do desfecho
                 porque é dele que decorre: converte-se o que ficou provado. */}
