@@ -35,6 +35,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { AkurisMarkPattern } from '@/components/identity/AkurisMarkPattern';
 import { KpiDrillDownProvider } from '@/components/dashboard/KpiDrillDownProvider';
 import { DevelopmentCompanySwitcher } from '@/components/DevelopmentCompanySwitcher';
+import { SeletorCliente } from '@/components/consultoria/SeletorCliente';
+import { FaixaEspacoCliente } from '@/components/consultoria/FaixaEspacoCliente';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useRouteScroll } from '@/hooks/useRouteScroll';
 
@@ -242,6 +244,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
             <div className="flex items-center gap-1 sm:gap-2 md:gap-3 flex-shrink-0">
               <DevelopmentCompanySwitcher />
+              <SeletorCliente />
               <div className="hidden sm:flex"><CommandPaletteButton /></div>
               <Button
                 type="button"
@@ -293,6 +296,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               </div>}
             </div>
           </header>
+          <FaixaEspacoCliente />
 
           {/*
             Coluna flex, para uma página poder esticar o seu último bloco até
