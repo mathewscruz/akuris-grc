@@ -18,6 +18,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
 import { notificationEmail } from '../_shared/email-brand.ts';
 import { EMAIL_FROM } from '../_shared/email.ts';
 import { sendIdempotentEmail } from '../_shared/idempotent-email.ts';
+import { pessoaDaEmpresa } from '../_shared/destinatarios.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -167,8 +168,9 @@ Deno.serve(async (req) => {
       if (p.responsavel_id && resendKey) {
         try {
           const { data: resp } = await supabase.from('profiles').select('email, nome')
-            .eq('user_id', p.responsavel_id).eq('empresa_id', p.empresa_id).maybeSingle();
-          if (resp?.email) {
+            .eq('user_id', p.responsavel_id).maybeSingle();
+          // Responsável da consultoria num espaço de cliente conta como da empresa.
+          if (resp?.email && (await pessoaDaEmpresa(supabase, p.responsavel_id, p.empresa_id))) {
             const { data: tk } = await supabase.from('email_acao_tokens')
               .insert({ empresa_id: p.empresa_id, plano_id: p.id, user_id: p.responsavel_id })
               .select('token').single();

@@ -37,6 +37,9 @@ BEGIN
   END LOOP;
 
   DELETE FROM public.consultoria_acessos WHERE empresa_id = p_espaco;
+  -- A comissão de denúncias do espaço era gente da consultoria: sai toda. O primeiro
+  -- admin do cliente entra nela ao ser criado (trigger de semear a comissão vazia).
+  DELETE FROM public.denuncias_comite WHERE empresa_id = p_espaco;
 
   UPDATE public.empresas
      SET consultoria_id = NULL,

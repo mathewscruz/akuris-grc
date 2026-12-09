@@ -31,10 +31,27 @@ REVOKE EXECUTE ON FUNCTION public.membros_do_espaco(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.membros_do_espaco(uuid) TO authenticated, service_role;
 
 -- Ler o perfil (nome, foto) de quem trabalha no espaço onde estou.
+-- A política chama uma função plpgsql (e não a função SQL diretamente): com a
+-- subconsulta SQL na política, o próprio profiles_update_policy (que relê profiles
+-- no WITH CHECK) passava a dar "infinite recursion detected in policy".
+CREATE OR REPLACE FUNCTION public.consultor_visivel_no_espaco(p_user uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  RETURN p_user IN (SELECT public.membros_do_espaco(public.get_user_empresa_id()));
+END;
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.consultor_visivel_no_espaco(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.consultor_visivel_no_espaco(uuid) TO authenticated;
+
 DROP POLICY IF EXISTS "Consultores do espaco visiveis no espaco" ON public.profiles;
 CREATE POLICY "Consultores do espaco visiveis no espaco" ON public.profiles
   FOR SELECT TO authenticated
-  USING (user_id IN (SELECT public.membros_do_espaco(public.get_user_empresa_id())));
+  USING (public.consultor_visivel_no_espaco(user_id));
 
 -- A lista de pessoas da empresa atual, com o papel que cada uma tem nela.
 CREATE OR REPLACE FUNCTION public.usuarios_da_empresa()

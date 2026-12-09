@@ -118,6 +118,8 @@ const handler = async (req: Request): Promise<Response> => {
       const { error: erroAviso } = await supabaseClient.from('notifications').insert(
         comiteIds.map((userId: string) => ({
           user_id: userId,
+          // Num espaço de cliente, o sino leva a pessoa para este cliente ao abrir o aviso.
+          empresa_id,
           title: `Nova denuncia - ${denuncia.protocolo}`,
           message: denuncia.titulo,
           type: 'warning',

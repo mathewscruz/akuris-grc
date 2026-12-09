@@ -210,9 +210,12 @@ DECLARE v_casa uuid := public.consultoria_exige_admin_em_casa();
 BEGIN
   PERFORM public.consultoria_espaco_da_casa(p_espaco, v_casa);
   DELETE FROM public.consultoria_acessos WHERE user_id = p_user AND empresa_id = p_espaco;
-  IF (SELECT empresa_id FROM public.profiles WHERE user_id = p_user) = p_espaco
-     AND NOT public.pode_entrar_empresa(p_user, p_espaco) THEN
-    PERFORM public.devolver_a_casa(p_user);
+  IF NOT public.pode_entrar_empresa(p_user, p_espaco) THEN
+    IF (SELECT empresa_id FROM public.profiles WHERE user_id = p_user) = p_espaco THEN
+      PERFORM public.devolver_a_casa(p_user);
+    END IF;
+    -- Quem deixa de trabalhar no cliente deixa de receber as denúncias dele.
+    DELETE FROM public.denuncias_comite WHERE empresa_id = p_espaco AND user_id = p_user;
   END IF;
   INSERT INTO public.audit_logs (user_id, empresa_id, table_name, record_id, action, old_values)
   VALUES (auth.uid(), v_casa, 'consultoria_acessos', p_espaco, 'consultoria_remover_acesso',
@@ -315,6 +318,46 @@ $function$;
 -- {tabela: [linhas]} de todas as tabelas públicas com empresa_id, filtradas pelo
 -- espaço. Ficheiros do storage não vão (a UI di-lo). Tabelas de segredos e de
 -- sessão ficam de fora.
+-- Tabelas do cliente que a exportação leva. Fica de fora o que é sigiloso ou não é
+-- dado de trabalho: denúncias (só a comissão as vê, com o denunciante às vezes
+-- identificado), credenciais e segredos de integração, sessões e tokens, avisos,
+-- pessoas e a própria empresa. Nas tabelas que vão, as colunas de segredo (tokens de
+-- links públicos, chaves) são retiradas linha a linha — ver consultoria_colunas_sigilosas.
+CREATE OR REPLACE FUNCTION public.consultoria_tabelas_exportaveis()
+RETURNS SETOF text
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT c.table_name::text FROM information_schema.columns c
+  JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+  WHERE c.table_schema = 'public' AND c.column_name = 'empresa_id' AND t.table_type = 'BASE TABLE'
+    AND c.table_name NOT IN ('mfa_codes', 'mfa_sessions', 'api_keys', 'api_inbound_webhooks',
+                             'integracoes_config', 'due_diligence_integrations', 'endpoint_enrollment_tokens',
+                             'email_acao_tokens', 'notifications', 'consultoria_acessos', 'profiles', 'empresas')
+    AND c.table_name NOT LIKE 'denuncia%'
+    AND c.table_name NOT LIKE 'integration\_%'
+    AND c.table_name NOT LIKE '%token%'
+    AND c.table_name NOT LIKE '%credential%'
+    AND c.table_name NOT LIKE '%secret%'
+  ORDER BY 1;
+$function$;
+
+-- Colunas que nunca saem, mesmo numa tabela exportada (links públicos, segredos).
+CREATE OR REPLACE FUNCTION public.consultoria_colunas_sigilosas(p_tabela text)
+RETURNS text[]
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT coalesce(array_agg(column_name::text), '{}') FROM information_schema.columns
+  WHERE table_schema = 'public' AND table_name = p_tabela
+    AND column_name ~* '(token|secret|senha|password|api_key|chave_api|credencia)';
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.consultoria_tabelas_exportaveis(), public.consultoria_colunas_sigilosas(text)
+  FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.consultoria_exportar_espaco(p_espaco uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -328,19 +371,11 @@ DECLARE
   v_saida jsonb := '{}'::jsonb;
 BEGIN
   PERFORM public.consultoria_espaco_da_casa(p_espaco, v_casa);
-  FOR v_tabela IN
-    SELECT c.table_name FROM information_schema.columns c
-    JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
-    WHERE c.table_schema = 'public' AND c.column_name = 'empresa_id' AND t.table_type = 'BASE TABLE'
-      AND c.table_name NOT IN ('mfa_codes', 'mfa_sessions', 'api_keys', 'api_inbound_webhooks',
-                               'integration_connections', 'integration_delegated_credentials',
-                               'integration_oauth_states', 'email_acao_tokens', 'notifications',
-                               'consultoria_acessos', 'profiles', 'empresas')
-    ORDER BY c.table_name
+  FOR v_tabela IN SELECT n FROM public.consultoria_tabelas_exportaveis() t(n)
   LOOP
-    EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t)), ''[]''::jsonb) FROM public.%I t WHERE t.empresa_id = $1',
+    EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t) - $2), ''[]''::jsonb) FROM public.%I t WHERE t.empresa_id = $1',
                    v_tabela)
-      INTO v_linhas USING p_espaco;
+      INTO v_linhas USING p_espaco, public.consultoria_colunas_sigilosas(v_tabela);
     IF jsonb_array_length(v_linhas) > 0 THEN
       v_saida := v_saida || jsonb_build_object(v_tabela, v_linhas);
     END IF;

@@ -39,11 +39,15 @@ export async function temCreditoIA(
 ): Promise<boolean> {
   if (!empresaId) return true;
   try {
-    const { data, error } = await supabase
+    const ler = (id: string) => supabase
       .from('empresas')
-      .select('creditos_consumidos, planos:plano_id(creditos_franquia)')
-      .eq('id', empresaId)
+      .select('consultoria_id, creditos_consumidos, planos:plano_id(creditos_franquia)')
+      .eq('id', id)
       .maybeSingle();
+
+    let { data, error } = await ler(empresaId);
+    // Modo Consultoria: o espaço de um cliente gasta da franquia da consultoria que paga.
+    if (!error && data?.consultoria_id) ({ data, error } = await ler(data.consultoria_id));
 
     if (error || !data) return true;
 

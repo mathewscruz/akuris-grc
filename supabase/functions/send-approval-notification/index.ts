@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
 import { Resend } from "npm:resend@2.0.0";
 import { sanitizeEmailDocument } from "../_shared/email.ts";
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -66,15 +67,20 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Enviando notificação de aprovação:", { documento_id, aprovador_id, solicitante_id });
 
+    // "É da empresa" inclui a equipa da consultoria num espaço de cliente, mesmo
+    // quando está em casa ou noutro cliente (pessoa_da_empresa).
     const { data: solicitante, error: solicitanteError } = await supabase
-      .from('profiles').select('nome').eq('user_id', solicitante_id)
-      .eq('empresa_id', callerProfile.empresa_id).eq('ativo', true).single();
-    if (solicitanteError || !solicitante) throw new Error("Solicitante não encontrado");
+      .from('profiles').select('nome').eq('user_id', solicitante_id).eq('ativo', true).single();
+    if (solicitanteError || !solicitante || !(await pessoaDaEmpresa(supabase, solicitante_id, callerProfile.empresa_id))) {
+      throw new Error("Solicitante não encontrado");
+    }
 
     const { data: aprovador, error: aprovadorError } = await supabase
       .from('profiles').select('nome, email').eq('notificar_por_email', true)
-      .eq('user_id', aprovador_id).eq('empresa_id', callerProfile.empresa_id).eq('ativo', true).single();
-    if (aprovadorError || !aprovador) throw new Error("Aprovador não encontrado");
+      .eq('user_id', aprovador_id).eq('ativo', true).single();
+    if (aprovadorError || !aprovador || !(await pessoaDaEmpresa(supabase, aprovador_id, callerProfile.empresa_id))) {
+      throw new Error("Aprovador não encontrado");
+    }
 
     const { data: document, error: docError } = await supabase
       .from('documentos').select('nome, empresa_id').eq('id', documento_id).single();

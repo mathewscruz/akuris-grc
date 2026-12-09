@@ -24,10 +24,13 @@ export function useAiCredits(): AiCreditsState {
   const { profile, company } = useAuth();
   const empresaId = profile?.empresa_id || null;
   const isSuperAdmin = profile?.role === 'super_admin';
+  // Modo Consultoria: dentro de um cliente, quem paga é a consultoria; a linha da
+  // empresa atual (o espaço) não diz o saldo.
+  const emCliente = !!(profile as { empresa_origem_id?: string | null } | null)?.empresa_origem_id;
 
-  const [franquia, setFranquia] = useState<number>(company?.plano?.creditos_franquia ?? 0);
-  const [consumidos, setConsumidos] = useState<number>(company?.creditos_consumidos ?? 0);
-  const [loading, setLoading] = useState<boolean>(!company);
+  const [franquia, setFranquia] = useState<number>(emCliente ? 0 : company?.plano?.creditos_franquia ?? 0);
+  const [consumidos, setConsumidos] = useState<number>(emCliente ? 0 : company?.creditos_consumidos ?? 0);
+  const [loading, setLoading] = useState<boolean>(emCliente || !company);
 
   const fetchSaldo = useCallback(async () => {
     if (!empresaId) {
@@ -37,14 +40,12 @@ export function useAiCredits(): AiCreditsState {
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('empresas')
-        .select('creditos_consumidos, plano:planos(creditos_franquia)')
-        .eq('id', empresaId)
-        .maybeSingle();
+      // O servidor responde pelo saldo de quem paga (a própria empresa ou a consultoria).
+      const { data, error } = await supabase.rpc('saldo_creditos_ia');
       if (error) throw error;
-      setConsumidos((data as any)?.creditos_consumidos ?? 0);
-      setFranquia((data as any)?.plano?.creditos_franquia ?? 0);
+      const saldo = data as { franquia?: number | null; consumidos?: number | null } | null;
+      setConsumidos(saldo?.consumidos ?? 0);
+      setFranquia(saldo?.franquia ?? 0);
     } catch (err) {
       logger.error('useAiCredits.fetchSaldo', { error: err instanceof Error ? err.message : String(err) });
     } finally {
@@ -54,13 +55,14 @@ export function useAiCredits(): AiCreditsState {
 
   // Sync inicial com o company do AuthProvider
   useEffect(() => {
+    if (emCliente) return;
     if (company?.plano?.creditos_franquia != null) {
       setFranquia(company.plano.creditos_franquia);
     }
     if (company?.creditos_consumidos != null) {
       setConsumidos(company.creditos_consumidos);
     }
-  }, [company?.plano?.creditos_franquia, company?.creditos_consumidos]);
+  }, [emCliente, company?.plano?.creditos_franquia, company?.creditos_consumidos]);
 
   // Realtime na linha da empresa
   useEffect(() => {

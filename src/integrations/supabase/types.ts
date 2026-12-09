@@ -13155,6 +13155,8 @@ export type Database = {
         Returns: undefined
       }
       consultoria_exportar_espaco: { Args: { p_espaco: string }; Returns: Json }
+      consultoria_trazer_de_volta: { Args: { p_user: string }; Returns: undefined }
+      saldo_creditos_ia: { Args: Record<PropertyKey, never>; Returns: Json }
       consultoria_equipa: {
         Args: { p_espaco: string }
         Returns: {

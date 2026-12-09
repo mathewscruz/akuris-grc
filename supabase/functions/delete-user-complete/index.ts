@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { requireUserContext, requireValidMfa, AuthError, authErrorResponse } from '../_shared/auth.ts'
+import { podeExcluirPessoa } from '../_shared/exclusao-de-pessoa.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -36,7 +37,17 @@ Deno.serve(async (req) => {
     )
 
     const user = { id: ctx.userId }
-    const currentUserProfile = { role: ctx.role, empresa_id: ctx.empresaId }
+    // A origem diz se quem pede está dentro de um cliente (Modo Consultoria).
+    const { data: origemDoPedinte } = await supabaseAdmin
+      .from('profiles')
+      .select('empresa_origem_id')
+      .eq('user_id', ctx.userId)
+      .single()
+    const currentUserProfile = {
+      role: ctx.role,
+      empresa_id: ctx.empresaId,
+      empresa_origem_id: (origemDoPedinte?.empresa_origem_id as string | null) ?? null,
+    }
 
     const { user_id, profile_id }: DeleteUserRequest = await req.json()
 
@@ -47,11 +58,12 @@ Deno.serve(async (req) => {
 
     console.log(`Excluindo usuário: ${user_id}`)
 
-    const { data: targetProfile, error: targetError } = await supabaseAdmin
+    const { data: perfilLido, error: targetError } = await supabaseAdmin
       .from('profiles')
-      .select('id, role, empresa_id, nome, email')
+      .select('id, role, empresa_id, empresa_origem_id, nome, email')
       .eq('user_id', user_id)
       .single()
+    let targetProfile = perfilLido
 
     if (targetError || !targetProfile || targetProfile.id !== profile_id) {
       // Missing tenant provenance is not permission to delete an Auth identity.
@@ -65,14 +77,23 @@ Deno.serve(async (req) => {
       throw new AuthError('FORBIDDEN', 403)
     }
 
-    if (!isSuperAdmin && targetProfile) {
-      if (targetProfile.empresa_id !== currentUserProfile.empresa_id) {
-        throw new AuthError('FORBIDDEN', 403)
-      }
-      // Admins da empresa podem excluir outros admins da mesma empresa; super_admin nunca.
-      if (targetProfile.role === 'super_admin') {
-        throw new AuthError('FORBIDDEN', 403)
-      }
+    // Admins da empresa podem excluir outros admins da mesma empresa; super_admin nunca.
+    // Dentro de um cliente, ninguém exclui ninguém; em casa, a consultoria exclui os seus.
+    if (!podeExcluirPessoa(currentUserProfile, targetProfile)) {
+      throw new AuthError('FORBIDDEN', 403)
+    }
+
+    // Consultor de visita num cliente: volta primeiro à consultoria, e é lá que sai.
+    if (targetProfile.empresa_origem_id) {
+      const { error: voltaError } = await supabaseAdmin.rpc('devolver_a_casa', { p_user: user_id })
+      if (voltaError) throw new Error('Erro ao devolver o consultor à consultoria')
+      const { data: emCasa } = await supabaseAdmin
+        .from('profiles')
+        .select('id, role, empresa_id, empresa_origem_id, nome, email')
+        .eq('user_id', user_id)
+        .single()
+      if (!emCasa || emCasa.empresa_origem_id) throw new AuthError('USER_NOT_FOUND', 404)
+      targetProfile = emCasa
     }
 
     let deletedProfile = false

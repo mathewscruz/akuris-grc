@@ -20,6 +20,11 @@ export const consultoria = {
       notificacao: {
         deCliente: 'Cliente: {cliente}',
       },
+      pessoas: {
+        numCliente: 'Agora num cliente · ao editar, volta para a consultoria',
+        semUsuariosTitulo: 'Os clientes não têm usuários próprios',
+        semUsuarios: 'Quem trabalha neste cliente é a equipe da consultoria. Gerencie a equipe na Carteira de clientes, a partir da consultoria.',
+      },
       carteira: {
         titulo: 'Carteira de clientes',
         menu: 'Carteira de clientes',
@@ -106,6 +111,11 @@ export const consultoria = {
       },
       notificacao: {
         deCliente: 'Client: {cliente}',
+      },
+      pessoas: {
+        numCliente: 'Now in a client · editing brings them back to the consultancy',
+        semUsuariosTitulo: 'Clients have no users of their own',
+        semUsuarios: 'The consultancy team works on this client. Manage the team in the Client portfolio, from the consultancy.',
       },
       carteira: {
         titulo: 'Client portfolio',

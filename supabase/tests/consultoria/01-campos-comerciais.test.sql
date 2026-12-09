@@ -41,6 +41,15 @@ SELECT pg_temp.verifica(
   (SELECT creditos_consumidos FROM public.empresas WHERE id = 'b0000000-0000-4000-8000-000000000001') = 6,
   'o débito ficou registado na empresa');
 
+-- Empresa suspensa: o admin não se reativa sozinho (nem às empresas que dependem dela).
+UPDATE public.empresas SET ativo = false WHERE id = 'b0000000-0000-4000-8000-000000000001';
+SELECT pg_temp.como('b0000000-0000-4000-8000-0000000000a1');
+SELECT pg_temp.deve_falhar(
+  $$UPDATE public.empresas SET ativo = true WHERE id = 'b0000000-0000-4000-8000-000000000001'$$,
+  'admin reativa a própria empresa suspensa');
+RESET ROLE;
+UPDATE public.empresas SET ativo = true WHERE id = 'b0000000-0000-4000-8000-000000000001';
+
 -- A equipa Akuris (super-admin) continua a gerir planos e licenças.
 SELECT pg_temp.como('f0000000-0000-4000-8000-0000000000a1');  -- super
 WITH u AS (

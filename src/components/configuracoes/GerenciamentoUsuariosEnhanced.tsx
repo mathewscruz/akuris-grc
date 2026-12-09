@@ -25,6 +25,8 @@ import { StatStrip } from '@/components/ui/stat-strip';
 import { dateFnsLocale, formatDateOnly, formatDateTime } from '@/lib/date-utils';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { perfilEmCasa, trazerDeVolta } from '@/lib/consultoria/pessoas';
+import { useConsultoria } from '@/hooks/useConsultoria';
 
 const makeUsuarioSchema = (t: (k: string) => string) => z.object({
   nome: z.string().min(1, t('admin.usuarios.zodNomeRequired')),
@@ -88,6 +90,8 @@ interface Usuario {
   foto_url?: string;
   created_at: string;
   permission_profile_id?: string;
+  /** Modo Consultoria: o consultor está agora dentro de um cliente. */
+  emCliente?: boolean;
   invitation_sent_at?: string | null;
   invitation_error?: string | null;
   empresas?: {
@@ -119,6 +123,7 @@ interface Props {
 
 const GerenciamentoUsuariosEnhanced = ({ userRole }: Props) => {
   const { t } = useLanguage();
+  const consultoria = useConsultoria();
   const usuarioSchema = useMemo(() => makeUsuarioSchema(t), [t]);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
@@ -165,6 +170,7 @@ const GerenciamentoUsuariosEnhanced = ({ userRole }: Props) => {
         .select(`
           id, user_id, nome, email, role, ativo, empresa_id, foto_url,
           created_at, permission_profile_id, invitation_sent_at, invitation_error,
+          empresa_origem_id, role_origem, permission_profile_origem_id,
           empresas ( nome ),
           permission_profiles ( name )
         `)
@@ -178,29 +184,34 @@ const GerenciamentoUsuariosEnhanced = ({ userRole }: Props) => {
           .single();
 
         if (profile?.empresa_id) {
-          query = query.eq('empresa_id', profile.empresa_id);
+          // Os consultores que estão agora num cliente continuam a ser desta empresa.
+          query = query.or(`empresa_id.eq.${profile.empresa_id},empresa_origem_id.eq.${profile.empresa_id}`);
         }
       }
 
       const { data, error } = await query;
       if (error) throw error;
 
-      const usuariosData = data.map((usuario: any) => ({
+      const usuariosData = data.map((usuario: any) => {
+        const emCasa = perfilEmCasa(usuario);
+        return {
         id: usuario.id,
         user_id: usuario.user_id,
         nome: usuario.nome,
         email: usuario.email,
-        role: usuario.role,
+        role: emCasa.role,
         ativo: usuario.ativo,
-        empresa_id: usuario.empresa_id,
+        empresa_id: emCasa.empresa_id ?? undefined,
+        emCliente: emCasa.emCliente,
         foto_url: usuario.foto_url,
         created_at: usuario.created_at,
-        permission_profile_id: usuario.permission_profile_id,
+        permission_profile_id: emCasa.permission_profile_id ?? undefined,
         invitation_sent_at: usuario.invitation_sent_at ?? null,
         invitation_error: usuario.invitation_error ?? null,
         empresas: usuario.empresas,
         permission_profiles: usuario.permission_profiles,
-      }));
+        };
+      });
 
       setUsuarios(usuariosData);
     } catch (error) {
@@ -386,6 +397,7 @@ const GerenciamentoUsuariosEnhanced = ({ userRole }: Props) => {
       }
       
       if (editingUsuario) {
+        if (editingUsuario.emCliente) await trazerDeVolta(editingUsuario.user_id);
         const profileId = data.permission_profile_id || null;
         const { error } = await supabase
           .from('profiles')
@@ -497,6 +509,9 @@ const GerenciamentoUsuariosEnhanced = ({ userRole }: Props) => {
   /** Troca o perfil na própria linha; o aviso permite desfazer. Sempre limitado à empresa do usuário. */
   const changeProfile = async (usuario: Usuario, profileId: string | null, silent = false) => {
     const anterior = usuario.permission_profile_id || null;
+    if (usuario.emCliente) {
+      try { await trazerDeVolta(usuario.user_id); } catch { toast.error(t('admin.usuarios.toastErrorProfileChange')); return; }
+    }
     let q = supabase.from('profiles').update({ permission_profile_id: profileId }).eq('user_id', usuario.user_id);
     if (usuario.empresa_id) q = q.eq('empresa_id', usuario.empresa_id);
     const { error } = await q;
@@ -727,6 +742,9 @@ const GerenciamentoUsuariosEnhanced = ({ userRole }: Props) => {
           <div>
             <div className="font-medium">{usuario.nome}</div>
             <div className="text-sm text-muted-foreground">{usuario.email}</div>
+            {usuario.emCliente && (
+              <div className="text-xs text-info">{t('consultoria.pessoas.numCliente')}</div>
+            )}
           </div>
         </div>
       ),
@@ -948,6 +966,15 @@ const GerenciamentoUsuariosEnhanced = ({ userRole }: Props) => {
       onChange: setFilterAcesso,
     },
   ];
+
+  if (consultoria.emEspaco) {
+    return (
+      <div className="rounded-lg border border-border p-6 text-sm">
+        <p className="font-medium">{t('consultoria.pessoas.semUsuariosTitulo')}</p>
+        <p className="mt-1 text-muted-foreground">{t('consultoria.pessoas.semUsuarios')}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

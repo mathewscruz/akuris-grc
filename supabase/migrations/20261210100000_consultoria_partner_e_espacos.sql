@@ -121,8 +121,10 @@ BEGIN
   OR NEW.consultoria_id          IS DISTINCT FROM OLD.consultoria_id
   OR NEW.limite_espacos_cliente  IS DISTINCT FROM OLD.limite_espacos_cliente
   OR NEW.espaco_arquivado_em     IS DISTINCT FROM OLD.espaco_arquivado_em
+  -- Suspensão: é o que check_trial_expiration e a equipa Akuris mudam; o cliente não.
+  OR NEW.ativo                   IS DISTINCT FROM OLD.ativo
   THEN
-    RAISE EXCEPTION 'Plano, créditos, licença e ligação à consultoria só podem ser alterados pela equipa Akuris.'
+    RAISE EXCEPTION 'Plano, créditos, licença, suspensão e ligação à consultoria só podem ser alterados pela equipa Akuris.'
       USING ERRCODE = '42501';
   END IF;
 
