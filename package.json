@@ -13,7 +13,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:db": "bash supabase/tests/harness/aplicar.sh && bash supabase/tests/harness/testar.sh supabase/tests/consultoria/*.test.sql"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
