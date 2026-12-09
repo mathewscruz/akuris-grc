@@ -126,12 +126,15 @@ BEGIN
     END IF;
   ELSE
     -- ── Entrar num espaço ──
+    -- O papel vem do acesso; as permissões de módulo vêm do perfil de permissão
+    -- da CONSULTORIA escolhido para esse acesso (os perfis definem-se uma vez, na
+    -- consultoria). Admin da consultoria sem acesso explícito leva os direitos
+    -- que tem em casa.
     SELECT a.role, a.permission_profile_id INTO v_role, v_pp
     FROM public.consultoria_acessos a WHERE a.user_id = p_user AND a.empresa_id = p_empresa;
     IF NOT FOUND THEN
-      v_role := 'admin';   -- acesso implícito do admin da consultoria
-      SELECT pp.id INTO v_pp FROM public.permission_profiles pp
-      WHERE pp.empresa_id = p_empresa AND pp.is_default ORDER BY pp.created_at LIMIT 1;
+      v_role := 'admin';
+      v_pp := NULL;
     END IF;
 
     IF v_prof.empresa_origem_id IS NULL THEN
@@ -152,7 +155,7 @@ BEGIN
            acessos_origem = v_snapshot,
            empresa_id = p_empresa,
            role = v_role,
-           permission_profile_id = v_pp
+           permission_profile_id = NULL   -- o espaço não tem perfis próprios
      WHERE user_id = p_user;
 
     DELETE FROM public.user_module_permissions WHERE user_id = p_user;

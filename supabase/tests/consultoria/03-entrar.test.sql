@@ -1,8 +1,8 @@
 -- Entrar e sair de um espaço de cliente.
 
--- Dar ao perfil padrão de E1 um módulo, e ao consC (em casa) outro, para ver as permissões trocarem.
+-- Dar ao perfil "Consultor" um módulo, e ao consC (em casa) outros dois, para ver as permissões trocarem.
 INSERT INTO public.permission_profile_modules (profile_id, module_id, can_access, can_read, can_create, can_update, can_delete)
-SELECT 'c0000000-0000-4000-8000-0000000001e1', id, true, true, true, true, false
+SELECT 'c0000000-0000-4000-8000-0000000001c1', id, true, true, true, true, false
 FROM public.system_modules ORDER BY name LIMIT 1;
 INSERT INTO public.user_module_permissions (user_id, module_id, can_access, can_read, can_create, can_update, can_delete)
 SELECT 'c0000000-0000-4000-8000-0000000000a2', id, true, true, false, false, false
@@ -22,13 +22,13 @@ SELECT pg_temp.verifica((SELECT count(*) FROM public.empresas WHERE id = 'c00000
   'dentro do E1, o consC vê o E1');
 RESET ROLE;
 SELECT pg_temp.verifica(
-  (SELECT role = 'user' AND permission_profile_id = 'c0000000-0000-4000-8000-0000000001e1'
+  (SELECT role = 'user' AND permission_profile_id IS NULL
           AND empresa_origem_id = 'c0000000-0000-4000-8000-000000000001'
    FROM public.profiles WHERE user_id = 'c0000000-0000-4000-8000-0000000000a2'),
   'papel e perfil de permissão do espaço aplicados; origem guardada');
 SELECT pg_temp.verifica(
   (SELECT count(*) FROM public.user_module_permissions WHERE user_id = 'c0000000-0000-4000-8000-0000000000a2') = 1,
-  'permissões de módulo passam a ser as do perfil do espaço');
+  'permissões de módulo passam a ser as do perfil escolhido para o acesso');
 
 -- Sem acesso, noutra consultoria ou B2B: recusado.
 SELECT pg_temp.como('c0000000-0000-4000-8000-0000000000a2');
@@ -54,9 +54,9 @@ SELECT pg_temp.como('c0000000-0000-4000-8000-0000000000a1');
 SELECT public.entrar_empresa('c0000000-0000-4000-8000-000000000012');
 RESET ROLE;
 SELECT pg_temp.verifica(
-  (SELECT role = 'admin' AND permission_profile_id = 'c0000000-0000-4000-8000-0000000001e2'
+  (SELECT role = 'admin' AND permission_profile_id IS NULL
    FROM public.profiles WHERE user_id = 'c0000000-0000-4000-8000-0000000000a1'),
-  'admin da consultoria entra como admin com o perfil padrão do espaço');
+  'admin da consultoria entra como admin, com os direitos que tem em casa');
 SELECT pg_temp.verifica(
   public.has_role('c0000000-0000-4000-8000-0000000000a1', 'admin'),
   'user_roles acompanha o papel no espaço');

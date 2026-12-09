@@ -38,11 +38,9 @@ FROM public.planos p,
              ('d0000000-0000-4000-8000-000000000011', 'Cliente F1', 'd0000000-0000-4000-8000-000000000001')) AS v(id, nome, mae)
 WHERE p.codigo = 'partner';
 
--- Perfil de permissão padrão em cada espaço (o que o admin da consultoria usa ao entrar).
+-- Perfil de permissão "Consultor" da consultoria C (os perfis vivem na consultoria).
 INSERT INTO public.permission_profiles (id, empresa_id, name, is_default) VALUES
-  ('c0000000-0000-4000-8000-0000000001e1', 'c0000000-0000-4000-8000-000000000011', 'Padrão E1', true),
-  ('c0000000-0000-4000-8000-0000000001e2', 'c0000000-0000-4000-8000-000000000012', 'Padrão E2', true),
-  ('d0000000-0000-4000-8000-0000000001f1', 'd0000000-0000-4000-8000-000000000011', 'Padrão F1', true);
+  ('c0000000-0000-4000-8000-0000000001c1', 'c0000000-0000-4000-8000-000000000001', 'Consultor', false);
 
 -- ── Perfis ─────────────────────────────────────────────────────────────────
 INSERT INTO public.profiles (user_id, empresa_id, nome, email, role) VALUES
@@ -56,7 +54,7 @@ INSERT INTO public.profiles (user_id, empresa_id, nome, email, role) VALUES
 -- consC trabalha só no cliente E1.
 INSERT INTO public.consultoria_acessos (user_id, empresa_id, role, permission_profile_id, concedido_por) VALUES
   ('c0000000-0000-4000-8000-0000000000a2', 'c0000000-0000-4000-8000-000000000011', 'user',
-   'c0000000-0000-4000-8000-0000000001e1', 'c0000000-0000-4000-8000-0000000000a1');
+   'c0000000-0000-4000-8000-0000000001c1', 'c0000000-0000-4000-8000-0000000000a1');
 
 -- ── Sessões MFA válidas (uma por pessoa; o session_id vai nas claims) ──────
 INSERT INTO public.mfa_sessions (user_id, empresa_id, verified_at, expires_at, auth_session_id)
