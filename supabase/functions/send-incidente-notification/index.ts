@@ -5,6 +5,7 @@ import { Resend } from "npm:resend@2.0.0";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
 
 import { severidadeCanonica, isSevero } from '../_shared/severidade.ts';
+import { destinatariosDaEmpresa } from "../_shared/destinatarios.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -60,14 +61,14 @@ const handler = async (req: Request): Promise<Response> => {
     if (empresaData) { companyName = empresaData.nome || companyName; }
 
     const emailList = new Set<string>();
-    const { data: admins } = await supabase.from("profiles").select("email, nome").eq('notificar_por_email', true).eq('ativo', true).eq("empresa_id", empresa_id).in("role", ["admin", "super_admin"]);
-    admins?.forEach(admin => { if (admin.email) emailList.add(admin.email); });
+    const admins = await destinatariosDaEmpresa(supabase, empresa_id, { soAdmins: true });
+    admins.forEach(admin => { if (admin.email && admin.notificar_por_email) emailList.add(admin.email); });
 
     let responsavelNome = "";
     if (responsavel_id) {
-      const { data: responsavel } = await supabase.from("profiles").select("email, nome").eq('notificar_por_email', true)
-        .eq('ativo', true).eq('empresa_id', empresa_id).eq("user_id", responsavel_id).single();
-      if (responsavel?.email) { emailList.add(responsavel.email); responsavelNome = responsavel.nome || ""; }
+      const equipa = await destinatariosDaEmpresa(supabase, empresa_id, { soAdmins: false });
+      const responsavel = equipa.find((p) => p.user_id === responsavel_id);
+      if (responsavel?.email && responsavel.notificar_por_email) { emailList.add(responsavel.email); responsavelNome = responsavel.nome || ""; }
     }
 
     if (emailList.size === 0) return new Response(JSON.stringify({ success: true, message: "Nenhum destinatário" }), { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });
@@ -98,7 +99,7 @@ const handler = async (req: Request): Promise<Response> => {
     const successCount = results.filter(r => r.success).length;
 
     if (responsavel_id) {
-      await supabase.from("notifications").insert({ user_id: responsavel_id, type: severidadeCanonica(gravidade) === "critico" ? "error" : "warning", title: `Incidente ${config.text} Registrado`, message: `Novo incidente: ${titulo}`, link_to: `/incidentes?incidente=${incidente_id}`, read: false });
+      await supabase.from("notifications").insert({ user_id: responsavel_id, type: severidadeCanonica(gravidade) === "critico" ? "error" : "warning", title: `Incidente ${config.text} Registrado`, message: `Novo incidente: ${titulo}`, link_to: `/incidentes?incidente=${incidente_id}`, read: false, empresa_id });
     }
 
     return new Response(JSON.stringify({ success: true, sent: successCount, total: results.length }), { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });

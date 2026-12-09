@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
 import { Resend } from "npm:resend@2.0.0";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 import { requireUserContext, authErrorResponse } from "../_shared/auth.ts";
 
 const corsHeaders = {
@@ -45,7 +46,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (responsavelError || !responsavelData?.email) return new Response(JSON.stringify({ error: "Responsável não encontrado ou sem email" }), { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } });
 
     // E o destinatário tem de ser do mesmo inquilino de quem manda.
-    if (responsavelData.empresa_id !== empresa_id) return new Response(JSON.stringify({ error: "Destinatário fora da sua empresa" }), { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } });
+    if (!(await pessoaDaEmpresa(supabase, responsavel_id, empresa_id))) return new Response(JSON.stringify({ error: "Destinatário fora da sua empresa" }), { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } });
 
     const { data: risco } = await supabase.from('riscos')
       .select('nome, descricao, probabilidade_inicial, impacto_inicial, categoria_id')
@@ -79,7 +80,7 @@ const handler = async (req: Request): Promise<Response> => {
     const emailResponse = await resend.emails.send({ from: 'Akuris <noreply@akuris.com.br>', to: [responsavelData.email], subject: `[Risco atribuído — ${config.text}] ${titulo}`, html: sanitizeEmailDocument(htmlContent), text: htmlToText(htmlContent) });
     console.log("E-mail enviado com sucesso:", emailResponse);
 
-    await supabase.from("notifications").insert({ user_id: responsavel_id, type: nivelRisco >= 12 ? "warning" : "info", title: "Novo risco atribuído", message: `Você é responsável pelo risco: ${titulo} (Nível ${config.text})`, link_to: `/riscos?risco=${risco_id}`, read: false });
+    await supabase.from("notifications").insert({ empresa_id: empresa_id, user_id: responsavel_id, type: nivelRisco >= 12 ? "warning" : "info", title: "Novo risco atribuído", message: `Você é responsável pelo risco: ${titulo} (Nível ${config.text})`, link_to: `/riscos?risco=${risco_id}`, read: false });
 
     return new Response(JSON.stringify({ success: true, emailResponse }), { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });
   } catch (error: any) {

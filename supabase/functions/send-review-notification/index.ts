@@ -2,6 +2,7 @@ import { operationalEmail } from "../_shared/operational-email.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { Resend } from 'npm:resend@2.0.0';
 import { htmlToText, sanitizeEmailDocument } from '../_shared/email.ts';
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -52,7 +53,7 @@ Deno.serve(async (req) => {
     const aceitaEmail = review.responsavel?.notificar_por_email !== false;
 
     // Isolamento por tenant: caller e responsável devem estar na mesma empresa
-    if (review.empresa_id !== callerEmpresaId || review.responsavel.empresa_id !== callerEmpresaId) {
+    if (review.empresa_id !== callerEmpresaId || !(await pessoaDaEmpresa(supabaseClient, review.responsavel_revisao, callerEmpresaId))) {
       return new Response(JSON.stringify({ error: 'Forbidden: revisão de outro tenant' }), { status: 403, headers: { 'Content-Type': 'application/json', ...corsHeaders } });
     }
 
@@ -72,7 +73,7 @@ Deno.serve(async (req) => {
     const emailResponse = aceitaEmail ? await resend.emails.send({ from: 'Akuris <noreply@akuris.com.br>', to: [review.responsavel.email], subject: `[Revisão de acesso] ${review.nome_revisao}`, html: sanitizeEmailDocument(htmlContent), text: htmlToText(htmlContent) }) : { skipped: 'destinatario dispensou o aviso por e-mail' };
     console.log('E-mail:', emailResponse);
 
-    await supabaseClient.from('notifications').insert({ user_id: review.responsavel_revisao, title: 'Nova Revisão de Acesso Atribuída', message: `Você foi atribuído como responsável pela revisão "${review.nome_revisao}" do sistema ${review.sistema?.nome_sistema || 'N/A'}.`, type: 'info', link_to: '/revisao-acessos', metadata: { review_id: reviewId, tipo: 'revisao_atribuida' } });
+    await supabaseClient.from('notifications').insert({ empresa_id: callerEmpresaId, user_id: review.responsavel_revisao, title: 'Nova Revisão de Acesso Atribuída', message: `Você foi atribuído como responsável pela revisão "${review.nome_revisao}" do sistema ${review.sistema?.nome_sistema || 'N/A'}.`, type: 'info', link_to: '/revisao-acessos', metadata: { review_id: reviewId, tipo: 'revisao_atribuida' } });
 
     return new Response(JSON.stringify({ success: true, message: 'Notificação enviada com sucesso', emailResponse }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (error) {

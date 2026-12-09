@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "npm:resend@2.0.0";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 import { requireUserContext, authErrorResponse } from "../_shared/auth.ts";
 
 const corsHeaders = {
@@ -55,7 +56,7 @@ serve(async (req) => {
     const { data: usuario, error: usuarioError } = await supabase.from("profiles").select("nome, email, empresa_id")
       .eq('notificar_por_email', true).eq('ativo', true).eq("user_id", user_id).single();
     if (usuarioError || !usuario) throw new Error("Usuário não encontrado");
-    if (!ctx.empresaId || usuario.empresa_id !== ctx.empresaId) {
+    if (!ctx.empresaId || !(await pessoaDaEmpresa(supabase, user_id, ctx.empresaId))) {
       return new Response(JSON.stringify({ error: "Destinatário fora da sua empresa" }), { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } });
     }
 

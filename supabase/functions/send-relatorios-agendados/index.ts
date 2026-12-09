@@ -6,6 +6,7 @@ import { Resend } from "npm:resend@2.0.0";
 import { notificationEmail } from "../_shared/email-brand.ts";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
 import { authorizedScheduledJob } from "../_shared/scheduled-job.ts";
+import { destinatariosDaEmpresa } from "../_shared/destinatarios.ts";
 import { devidoHoje, proximoEnvio } from "./regras.ts";
 
 const json = (b: unknown, status = 200) =>
@@ -35,11 +36,12 @@ Deno.serve(async (req) => {
         .eq("id", a.relatorio_id).eq("empresa_id", a.empresa_id).maybeSingle();
       if (!rel || rel.status === "arquivado") continue;
       const url = `${APP}/relatorios?abrir=${rel.id}`;
-      // Only active users of the same company may receive the report.
+      // Only active users of the same company may receive the report
+      // (num espaço de cliente, inclui a equipa da consultoria que trabalha nele).
       const pedidos = (a.destinatarios ?? []).filter((e: string) => EMAIL_RE.test(e)).map((e: string) => e.trim().toLowerCase());
-      const { data: membros } = pedidos.length
-        ? await db.from("profiles").select("email").eq("empresa_id", a.empresa_id).eq("ativo", true)
-        : { data: [] };
+      const membros = pedidos.length
+        ? await destinatariosDaEmpresa(db, a.empresa_id, { soAdmins: false })
+        : [];
       const permitidos = new Set((membros ?? []).map((m: { email: string | null }) => (m.email ?? "").toLowerCase()));
       const dest = pedidos.filter((e: string) => permitidos.has(e));
       let ok = false;
@@ -62,7 +64,7 @@ Deno.serve(async (req) => {
           user_id: rel.created_by, type: ok ? "info" : "warning",
           title: ok ? "Relatório agendado enviado" : "Falha no envio do relatório agendado",
           message: `${rel.nome} · ${dest.length} destinatário(s)`, link_to: `/relatorios?abrir=${rel.id}`,
-          metadata: { relatorio_id: rel.id, agendamento_id: a.id },
+          metadata: { relatorio_id: rel.id, agendamento_id: a.id }, empresa_id: a.empresa_id,
         });
       }
       await db.from("relatorio_agendamentos").update({

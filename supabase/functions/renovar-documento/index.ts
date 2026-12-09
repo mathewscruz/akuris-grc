@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { destinatariosDaEmpresa } from "../_shared/destinatarios.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -144,12 +145,7 @@ serve(async (req) => {
     // 5. Criar notificações para aprovadores (se necessário)
     if (documentoAtual.requer_aprovacao) {
       // Buscar perfis de administradores da empresa
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, nome')
-        .eq('empresa_id', documentoAtual.empresa_id)
-        .eq('ativo', true)
-        .in('role', ['admin', 'super_admin']);
+      const profiles = await destinatariosDaEmpresa(supabase, documentoAtual.empresa_id, { soAdmins: true });
 
       if (profiles && profiles.length > 0) {
         const notificacoes = profiles.map(profile => ({
@@ -158,6 +154,7 @@ serve(async (req) => {
           message: `O documento "${documentoAtual.nome}" foi renovado para v${novaVersao} e aguarda sua aprovação.`,
           type: 'info',
           link_to: '/documentos',
+          empresa_id: documentoAtual.empresa_id,
           metadata: {
             documento_id: documento_id,
             tipo: 'renovacao_documento',

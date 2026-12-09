@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "npm:resend@2.0.0";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 import { requireUserContext, authErrorResponse } from "../_shared/auth.ts";
 
 const corsHeaders = {
@@ -50,7 +51,7 @@ const handler = async (req: Request): Promise<Response> => {
       .eq('ativo', true)
       .single();
     if (responsavelError || !responsavelData) return new Response(JSON.stringify({ error: "Responsible user not found" }), { status: 404, headers: { "Content-Type": "application/json", ...corsHeaders } });
-    if (!ctx.empresaId || responsavelData.empresa_id !== ctx.empresaId) return new Response(JSON.stringify({ error: "Destinatário fora da sua empresa" }), { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } });
+    if (!ctx.empresaId || !(await pessoaDaEmpresa(supabase, responsavel_id, ctx.empresaId))) return new Response(JSON.stringify({ error: "Destinatário fora da sua empresa" }), { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } });
 
     const { data: controle } = await supabase.from('controles')
       .select('nome, descricao, proxima_avaliacao')
@@ -64,7 +65,7 @@ const handler = async (req: Request): Promise<Response> => {
     // chave ausente ou uma rejeição do Resend impedia também esta notificação.
     let appSent = false;
     if (responsavelData.notificar_na_aplicacao !== false) {
-      const { error: appError } = await supabase.from("notifications").insert({
+      const { error: appError } = await supabase.from("notifications").insert({ empresa_id: ctx.empresaId,
         user_id: responsavel_id,
         type: "info",
         title: "Novo controle atribuído",

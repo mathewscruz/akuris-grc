@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "npm:resend@2.0.0";
 import { notificationEmail } from "../_shared/email-brand.ts";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 import { requireUserContext, authErrorResponse } from "../_shared/auth.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -24,7 +25,7 @@ Deno.serve(async (req) => {
       db.from("profiles").select("nome, email, empresa_id, notificar_por_email").eq("user_id", dono.user_id).eq("ativo", true).maybeSingle(),
       db.from("profiles").select("nome, email").eq("user_id", ctx.userId).maybeSingle(),
     ]);
-    if (!fw || !dest || dest.empresa_id !== ctx.empresaId) return json({ enviado: false });
+    if (!fw || !dest || !(await pessoaDaEmpresa(db, dono.user_id, ctx.empresaId))) return json({ enviado: false });
     const key = Deno.env.get("RESEND_API_KEY");
     if (dest.notificar_por_email === false || !dest.email || !key) return json({ enviado: false, motivo: "email_indisponivel" });
     const quem = autor?.nome || autor?.email || "Um administrador";

@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { Resend } from "npm:resend@2.0.0";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -97,7 +98,7 @@ serve(async (req) => {
     if (responsavelError || !responsavel) throw new Error("Responsável não encontrado");
 
     // Responsável precisa estar na mesma empresa
-    if (responsavel.empresa_id !== callerEmpresaId) {
+    if (!(await pessoaDaEmpresa(supabase, responsavel_id, callerEmpresaId))) {
       return new Response(JSON.stringify({ error: 'Forbidden: responsável não pertence à sua empresa' }), {
         status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -106,7 +107,7 @@ serve(async (req) => {
     const itemLink = `/governanca/auditorias?focus=${item_id}`;
     let appSent = false;
     if (responsavel.notificar_na_aplicacao !== false) {
-      const { error: appError } = await supabase.from("notifications").insert({
+      const { error: appError } = await supabase.from("notifications").insert({ empresa_id: callerEmpresaId,
         user_id: responsavel_id,
         title: "Novo Item de Auditoria Atribuído",
         message: `Você foi designado como responsável pelo item "${item_codigo} - ${item_titulo}" na auditoria "${auditoria_nome}"`,

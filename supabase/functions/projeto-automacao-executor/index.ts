@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizedScheduledJob } from '../_shared/scheduled-job.ts';
 import { normalizarTipo, passaCondicoes, montarMensagem, acaoCompleta } from './regras.ts';
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 
 /**
  * Executor de Automações de Projeto.
@@ -200,8 +201,8 @@ async function aplicarAcao(
         // Isolamento: só avisa quem é da mesma empresa do projeto.
         const { data: dest } = await supabase.from('profiles')
           .select('empresa_id, notificar_na_aplicacao').eq('user_id', acao.user_id).eq('ativo', true).maybeSingle();
-        if (!dest || dest.empresa_id !== regra.empresa_id || dest.notificar_na_aplicacao === false) break;
-        const { error } = await supabase.from('notifications').insert({
+        if (!dest || !(await pessoaDaEmpresa(supabase, acao.user_id, regra.empresa_id)) || dest.notificar_na_aplicacao === false) break;
+        const { error } = await supabase.from('notifications').insert({ empresa_id: regra.empresa_id,
           user_id: acao.user_id, type: 'info',
           title: `Automação: ${regra.nome}`,
           message: montarMensagem(acao.mensagem, tarefa.titulo),

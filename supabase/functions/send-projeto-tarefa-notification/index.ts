@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { Resend } from "npm:resend@2.0.0";
 import { notificationEmail } from "../_shared/email-brand.ts";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
+import { pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 import { authorizedScheduledJob } from "../_shared/scheduled-job.ts";
 import { autoria, deveAvisarEvento, ehSegunda, fimDe, lembreteDevido, resumoSemanal } from "./regras.ts";
 
@@ -30,7 +31,7 @@ async function avisar(tarefa: Tarefa, tipo: "atribuicao" | "status" | "3d" | "di
     .select("nome, email, empresa_id, notificar_por_email, notificar_na_aplicacao")
     .eq("user_id", tarefa.responsavel_id!).eq("ativo", true).maybeSingle();
   // Isolamento: só quem é da empresa dona do projeto.
-  if (!dest || dest.empresa_id !== projeto.empresa_id) return { enviado: false, motivo: "destinatario" };
+  if (!dest || !(await pessoaDaEmpresa(db, tarefa.responsavel_id!, projeto.empresa_id))) return { enviado: false, motivo: "destinatario" };
 
   const url = `${APP}/projetos/${tarefa.projeto_id}?focus=${tarefa.id}`;
   const fim = fimDe(tarefa);
@@ -48,7 +49,7 @@ async function avisar(tarefa: Tarefa, tipo: "atribuicao" | "status" | "3d" | "di
   }[tipo];
 
   if (dest.notificar_na_aplicacao !== false) {
-    await db.from("notifications").insert({
+    await db.from("notifications").insert({ empresa_id: projeto.empresa_id,
       user_id: tarefa.responsavel_id, type: tipo === "dia" ? "warning" : "info",
       title: titulo, message: `${tarefa.titulo} · ${projeto.nome}${extra.ator && (tipo === "status" || tipo === "atribuicao") ? ` · ${extra.ator.automacao ? "Automação" : extra.ator.nome}` : ""}`, link_to: `/projetos/${tarefa.projeto_id}?focus=${tarefa.id}`,
       metadata: { projeto_id: tarefa.projeto_id, tarefa_id: tarefa.id, tipo },

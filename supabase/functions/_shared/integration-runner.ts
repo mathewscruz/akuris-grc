@@ -9,6 +9,7 @@ import {
   identityImportRow,
 } from "./integration-model.ts";
 import { ativoDoIntune, serialConfiavel } from "./intune-ativos.ts";
+import { destinatariosDaEmpresa } from "./destinatarios.ts";
 import { ativoDoGoogle, googleSelected } from "./google-workspace.ts";
 import { platformServiceAccount } from "./google-delegated.ts";
 import { configFixed, decideLifecycle, evaluateRiskRules, evaluateSecurity, RISK_PROVIDERS, riskCoverage } from "./integration-risk-rules.ts";
@@ -65,15 +66,15 @@ export async function syncIntuneAtivos(db: any, empresaId: string, resources: an
         .eq("id", e.id).eq("empresa_id", empresaId));
   }
   if (novos) {
-    const { data: admins } = await db.from("profiles").select("user_id")
-      .eq("empresa_id", empresaId).in("role", ["admin", "super_admin"]).eq("ativo", true);
-    if (admins?.length)
-      await db.from("notifications").insert(admins.map((p: any) => ({
+    const admins = await destinatariosDaEmpresa(db, empresaId, { soAdmins: true });
+    if (admins.length)
+      await db.from("notifications").insert(admins.map((p) => ({
         user_id: p.user_id,
         title: "Novos ativos do Intune",
         message: `${novos} dispositivo(s) do Microsoft Intune entraram na Gestão de Ativos.`,
         type: "info",
         link_to: "/ativos",
+        empresa_id: empresaId,
       })));
   }
 }
@@ -125,13 +126,12 @@ export async function syncGoogleAtivos(db: any, empresaId: string, resources: an
     }
   }
   if (novos) {
-    const { data: admins } = await db.from("profiles").select("user_id")
-      .eq("empresa_id", empresaId).in("role", ["admin", "super_admin"]).eq("ativo", true);
-    if (admins?.length)
-      await db.from("notifications").insert(admins.map((p: any) => ({
+    const admins = await destinatariosDaEmpresa(db, empresaId, { soAdmins: true });
+    if (admins.length)
+      await db.from("notifications").insert(admins.map((p) => ({
         user_id: p.user_id, title: "Novos ativos do Google Workspace",
         message: `${novos} dispositivo(s) do Google Workspace entraram na Gestão de Ativos.`,
-        type: "info", link_to: "/ativos",
+        type: "info", link_to: "/ativos", empresa_id: empresaId,
       })));
   }
   return novos;

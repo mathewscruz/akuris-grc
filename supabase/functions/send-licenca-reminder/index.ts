@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { Resend } from "npm:resend@2.0.0";
 import { sanitizeEmailDocument } from "../_shared/email.ts";
 import { exigeChamadaInterna, respostaAcessoNegado, AcessoNegado } from "../_shared/interna.ts";
+import { destinatariosDaEmpresa } from "../_shared/destinatarios.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -47,7 +48,8 @@ serve(async (req) => {
         const { data: jaEnviado } = await supabase.from('ativos_notificacoes_enviadas').select('id').eq('empresa_id', empresa.id).eq('modulo', 'licencas').eq('registro_id', licenca.id).eq('tipo_notificacao', tipoNotificacao).gte('enviado_em', new Date(hoje.getTime() - 24 * 60 * 60 * 1000).toISOString()).single();
         if (jaEnviado) continue;
 
-        const { data: admins } = await supabase.from('profiles').select('email, nome').eq('notificar_por_email', true).eq('empresa_id', empresa.id).in('role', ['admin', 'super_admin']);
+        const admins = (await destinatariosDaEmpresa(supabase, empresa.id, { soAdmins: true }))
+          .filter((a) => a.notificar_por_email);
 
         if (admins && admins.length > 0) {
           for (const admin of admins) {

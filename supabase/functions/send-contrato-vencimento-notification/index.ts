@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
 import { Resend } from "npm:resend@2.0.0";
 import { htmlToText, sanitizeEmailDocument } from "../_shared/email.ts";
+import { destinatariosDaEmpresa, pessoaDaEmpresa } from "../_shared/destinatarios.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -84,8 +85,7 @@ const handler = async (req: Request): Promise<Response> => {
     empresa_id = contratoRow.empresa_id;
     if (gestor_id) {
       // Validar que gestor_id, se informado, pertence à mesma empresa
-      const { data: gestorProfile } = await supabase.from("profiles").select("user_id, empresa_id").eq("user_id", gestor_id).maybeSingle();
-      if (!gestorProfile || gestorProfile.empresa_id !== empresa_id) {
+      if (!(await pessoaDaEmpresa(supabase, gestor_id, empresa_id))) {
         gestor_id = undefined;
       }
     } else if (contratoRow.responsavel_id) {
@@ -102,8 +102,8 @@ const handler = async (req: Request): Promise<Response> => {
       const { data: gestor } = await supabase.from("profiles").select("email, nome").eq('notificar_por_email', true).eq("user_id", gestor_id).single();
       if (gestor?.email) { emailList.add(gestor.email); gestorNome = gestor.nome || ""; }
     }
-    const { data: admins } = await supabase.from("profiles").select("email").eq('notificar_por_email', true).eq("empresa_id", empresa_id).in("role", ["admin", "super_admin"]);
-    admins?.forEach(admin => { if (admin.email) emailList.add(admin.email); });
+    const admins = await destinatariosDaEmpresa(supabase, empresa_id, { soAdmins: true });
+    admins.forEach(admin => { if (admin.email && admin.notificar_por_email) emailList.add(admin.email); });
 
     if (emailList.size === 0) return new Response(JSON.stringify({ success: true, message: "Nenhum destinatário" }), { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });
 
@@ -134,7 +134,7 @@ const handler = async (req: Request): Promise<Response> => {
     const successCount = results.filter(r => r.success).length;
 
     if (gestor_id) {
-      await supabase.from("notifications").insert({ user_id: gestor_id, type: isCritical ? "error" : "warning", title: `Contrato ${isCritical ? 'Vencido' : 'Próximo do Vencimento'}`, message: `${nome} - ${urgencyConfig.text}`, link_to: `/contratos?contrato=${contrato_id}`, read: false });
+      await supabase.from("notifications").insert({ empresa_id: empresa_id, user_id: gestor_id, type: isCritical ? "error" : "warning", title: `Contrato ${isCritical ? 'Vencido' : 'Próximo do Vencimento'}`, message: `${nome} - ${urgencyConfig.text}`, link_to: `/contratos?contrato=${contrato_id}`, read: false });
     }
 
     return new Response(JSON.stringify({ success: true, sent: successCount, total: results.length }), { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });

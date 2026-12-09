@@ -4,6 +4,7 @@ import { authorizedScheduledJob } from '../_shared/scheduled-job.ts';
 import { requireUserContext } from '../_shared/auth.ts';
 import { abrirMesh, meshConfig } from '../_shared/mesh.ts';
 import { ativoDoNo, semContato, type NoMesh } from './regras.ts';
+import { destinatariosDaEmpresa } from "../_shared/destinatarios.ts";
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
@@ -53,11 +54,10 @@ Deno.serve(async (req) => {
         }
         total++;
         if (semContato(a.agente_ultimo_contato) && !semContato(atual?.agente_ultimo_contato ?? null)) {
-          const { data: admins } = await supabase.from('profiles').select('user_id')
-            .eq('empresa_id', g.empresa_id).in('role', ['admin', 'super_admin']).eq('ativo', true);
-          if (admins?.length) await supabase.from('notifications').insert(admins.map((p) => ({
+          const admins = await destinatariosDaEmpresa(supabase, g.empresa_id, { soAdmins: true });
+          if (admins.length) await supabase.from('notifications').insert(admins.map((p) => ({
             user_id: p.user_id, title: 'Máquina sem contato', message: `${a.nome} não reporta ao Akuris há mais de 7 dias.`,
-            type: 'warning', link_to: '/ativos',
+            type: 'warning', link_to: '/ativos', empresa_id: g.empresa_id,
           })));
         }
       }

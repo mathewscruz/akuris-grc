@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 import { authorizedScheduledJob, beginScheduledJob, finishScheduledJob, readScheduledRows, utcDay } from '../_shared/scheduled-job.ts'
+import { destinatariosDaEmpresa } from "../_shared/destinatarios.ts";
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const headers = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
@@ -72,13 +73,12 @@ Deno.serve(async (req) => {
               .or(`empresa_id.is.null,empresa_id.eq.${company.empresa_id}`).maybeSingle(),
           ])
           if (requirementError || frameworkError) throw requirementError || frameworkError
-          const users = await readScheduledRows<any>((from, to) => {
-            let query = supabase.from('profiles').select('user_id').eq('empresa_id', company.empresa_id).eq('ativo', true)
-            query = evaluation.responsavel_avaliacao
-              ? query.eq('user_id', evaluation.responsavel_avaliacao)
-              : query.in('role', ['admin', 'super_admin'])
-            return query.order('user_id').range(from, to)
-          })
+          // Num espaço de cliente, a equipa da consultoria também recebe (onde quer que esteja).
+          const equipa = await destinatariosDaEmpresa(supabase, company.empresa_id,
+            { soAdmins: !evaluation.responsavel_avaliacao })
+          const users = evaluation.responsavel_avaliacao
+            ? equipa.filter((p) => p.user_id === evaluation.responsavel_avaliacao)
+            : equipa
           const overdue = evaluation.prazo_implementacao < today
           const metadata = { tipo: 'gap_analysis_prazo', evaluation_id: evaluation.id,
             framework_id: evaluation.framework_id, requirement_id: evaluation.requirement_id }
@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
               title: `${overdue ? 'Prazo vencido' : 'Prazo próximo'}: ${requirement?.codigo || ''} - ${requirement?.titulo || 'Requisito'}`,
               message: `O prazo de implementação do requisito ${requirement?.codigo || ''} (${framework?.nome || 'Framework'}) ${overdue ? 'venceu' : 'vence'} em ${date}.`,
               type: overdue ? 'warning' : 'info', link_to: `/gap-analysis/framework/${evaluation.framework_id}`, metadata,
+              empresa_id: company.empresa_id,
             })
             if (notificationError) throw notificationError
             notifications++
