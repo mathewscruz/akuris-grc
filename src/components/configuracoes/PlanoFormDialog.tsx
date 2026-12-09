@@ -39,6 +39,7 @@ const initialForm = {
   is_destaque: false,
   ordem: 0,
   ativo: true,
+  permite_espacos_cliente: false,
 };
 
 export const PlanoFormDialog: React.FC<Props> = ({ open, onOpenChange, plano, onSaved }) => {
@@ -65,6 +66,7 @@ export const PlanoFormDialog: React.FC<Props> = ({ open, onOpenChange, plano, on
         is_destaque: plano.is_destaque || false,
         ordem: plano.ordem || 0,
         ativo: plano.ativo,
+        permite_espacos_cliente: !!plano.permite_espacos_cliente,
       });
     } else {
       setForm(initialForm);
@@ -116,6 +118,7 @@ export const PlanoFormDialog: React.FC<Props> = ({ open, onOpenChange, plano, on
         is_destaque: form.is_destaque,
         ordem: Number(form.ordem) || 0,
         ativo: form.ativo,
+        permite_espacos_cliente: form.permite_espacos_cliente,
       };
 
       const { error } = plano
@@ -281,6 +284,10 @@ export const PlanoFormDialog: React.FC<Props> = ({ open, onOpenChange, plano, on
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <Switch checked={form.ativo} onCheckedChange={(v) => setForm(f => ({ ...f, ativo: v }))} />
                 {t('configPlanos.planoForm.planoAtivo')}
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <Switch checked={form.permite_espacos_cliente} onCheckedChange={(v) => setForm(f => ({ ...f, permite_espacos_cliente: v }))} />
+                {t('configPlanos.planoForm.permiteEspacosCliente')}
               </label>
             </div>
           </div>

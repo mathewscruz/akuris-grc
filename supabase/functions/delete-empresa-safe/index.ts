@@ -51,11 +51,14 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Buscar usuários da empresa
+    // Buscar usuários da empresa. Consultores de visita (Modo Consultoria: perfil com
+    // empresa_origem_id) não são da empresa: voltam à consultoria pelo trigger de
+    // exclusão e a conta deles fica intacta.
     const { data: profiles } = await supabaseAdmin
       .from('profiles')
       .select('user_id')
       .eq('empresa_id', empresa_id)
+      .is('empresa_origem_id', null)
 
     const userIds = (profiles || []).map(p => p.user_id).filter(Boolean) as string[]
 

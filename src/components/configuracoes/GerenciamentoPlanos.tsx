@@ -130,12 +130,19 @@ export const GerenciamentoPlanos: React.FC = () => {
                 {plano.descricao && (
                   <p className="text-sm text-muted-foreground line-clamp-2">{plano.descricao}</p>
                 )}
+                {plano.permite_espacos_cliente && (
+                  <p className="text-xs font-medium text-info">{t('configPlanos.gerenciamentoPlanos.planoConsultoria')}</p>
+                )}
                 <div className="flex items-baseline gap-1">
+                  {plano.permite_espacos_cliente && !(Number(plano.preco_mensal) > 0) ? (
+                    <span className="text-2xl font-bold text-foreground">{t('configPlanos.gerenciamentoPlanos.precoADefinir')}</span>
+                  ) : (<>
                   <span className="text-2xl font-bold text-foreground">{formatBRL(plano.preco_mensal)}</span>
                   <span className="text-sm text-muted-foreground">{t('configPlanos.gerenciamentoPlanos.porMes')}</span>
                   {plano.preco_anual > 0 && (
                     <span className="text-xs text-muted-foreground ml-2">{t('configPlanos.gerenciamentoPlanos.porAno', { valor: formatBRL(plano.preco_anual) })}</span>
                   )}
+                  </>)}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">

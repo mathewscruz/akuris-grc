@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import GerenciamentoEmpresas from '@/components/configuracoes/GerenciamentoEmpresas';
 import { GerenciamentoPlanos } from '@/components/configuracoes/GerenciamentoPlanos';
+import { GerenciamentoConsultorias } from '@/components/configuracoes/GerenciamentoConsultorias';
 import { CreditosIAManager } from '@/components/configuracoes/CreditosIAManager';
 import { FinanceiroIATab } from '@/components/configuracoes/FinanceiroIATab';
 import GerenciamentoChangelog from '@/components/configuracoes/GerenciamentoChangelog';
@@ -14,7 +15,7 @@ import BlogManager from '@/components/configuracoes/BlogManager';
 import { ContactRequests } from '@/components/configuracoes/ContactRequests';
 
 /** Área exclusiva da equipe Akuris (super-admin), separada das Configurações do cliente. */
-export const ADMIN_AKURIS_TABS = ['empresas', 'planos', 'creditos-ia', 'financeiro-ia', 'novidades', 'noticias', 'traducoes', 'blog', 'solicitacoes-site'] as const;
+export const ADMIN_AKURIS_TABS = ['empresas', 'consultorias', 'planos', 'creditos-ia', 'financeiro-ia', 'novidades', 'noticias', 'traducoes', 'blog', 'solicitacoes-site'] as const;
 
 export default function AdminAkuris() {
   const { t } = useLanguage();
@@ -26,6 +27,7 @@ export default function AdminAkuris() {
   const tab = raw && (ADMIN_AKURIS_TABS as readonly string[]).includes(raw) ? raw : 'empresas';
   const label: Record<string, string> = {
     empresas: t('configGeral.page.tabEmpresas'),
+    consultorias: t('adminAkuris.consultorias.titulo'),
     planos: t('configGeral.page.tabPlanos'),
     'creditos-ia': t('adminAkuris.creditos'),
     'financeiro-ia': t('configGeral.page.tabFinanceiroIA'),
@@ -43,6 +45,7 @@ export default function AdminAkuris() {
           {ADMIN_AKURIS_TABS.map((id) => <TabsTrigger key={id} value={id}>{label[id]}</TabsTrigger>)}
         </TabsList>
         <TabsContent value="empresas"><GerenciamentoEmpresas /></TabsContent>
+        <TabsContent value="consultorias"><GerenciamentoConsultorias /></TabsContent>
         <TabsContent value="planos"><GerenciamentoPlanos /></TabsContent>
         <TabsContent value="creditos-ia"><CreditosIAManager /></TabsContent>
         <TabsContent value="financeiro-ia"><FinanceiroIATab /></TabsContent>

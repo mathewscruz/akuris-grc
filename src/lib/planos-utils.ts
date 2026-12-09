@@ -20,6 +20,8 @@ export interface Plano {
   preco_setup?: number | null;
   setup_observacao?: string | null;
   publico_alvo?: string | null;
+  /** Plano de consultoria (Partner): a empresa pode criar espaços de cliente. Nunca é vendido no site. */
+  permite_espacos_cliente?: boolean;
 }
 
 export const MODULOS_DISPONIVEIS = [
