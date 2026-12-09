@@ -27,6 +27,9 @@ aplicar_um() {
   if [ -f "$AQUI/patches/$b.sed" ]; then sed -f "$AQUI/patches/$b.sed" "$f" >"$src"; else cp "$f" "$src"; fi
   # pg_cron / pg_net não existem aqui: o bootstrap cria os esquemas cron/net como stubs.
   sed -i -E 's/^\s*CREATE EXTENSION IF NOT EXISTS (pg_cron|pg_net)\b.*$/-- (harness) &/I' "$src"
+  # Transações explícitas no ficheiro: um único objeto em falta (criado em produção
+  # fora do histórico) abortava a migration inteira. Aqui cada instrução vale por si.
+  sed -i -E 's/^\s*(BEGIN|COMMIT)\s*;\s*$/-- (harness) &/I' "$src"
   psql -q -v ON_ERROR_STOP=0 -d "$DB" -f "$src" >"$SAIDA/mig.log" 2>&1
   if grep -q "ERROR" "$SAIDA/mig.log"; then cp "$SAIDA/mig.log" "$SAIDA/erro_$b.log"; return 1; fi
   return 0

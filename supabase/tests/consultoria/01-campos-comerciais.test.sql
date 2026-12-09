@@ -28,7 +28,9 @@ WITH u AS (
   WHERE id = 'b0000000-0000-4000-8000-000000000001' RETURNING 1)
 SELECT pg_temp.verifica((SELECT count(*) FROM u) = 1, 'admin de cliente continua a poder mudar o nome');
 
--- O débito de crédito (função do servidor) continua a funcionar para o cliente.
+-- O débito de crédito (chamado pelo servidor, com a sessão do utilizador) continua a funcionar.
+RESET ROLE;
+SELECT set_config('role', 'service_role', true);
 SELECT pg_temp.verifica(
   (public.consume_ai_credit_idempotente('b0000000-0000-4000-8000-000000000001',
      'b0000000-0000-4000-8000-0000000000a1', 'teste', 'chave-1', 'teste') ->> 'charged')::boolean,

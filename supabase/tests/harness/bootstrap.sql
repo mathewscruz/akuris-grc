@@ -115,3 +115,55 @@ END $$;
 
 -- seed users referenced by historical data migrations
 INSERT INTO auth.users(id, email) VALUES ('665e71d9-a3ef-49d2-adfa-10e73c631bbf','henrique.mathews@gmail.com') ON CONFLICT DO NOTHING;
+
+-- Funções que existem em produção mas nenhuma migration cria (foram criadas fora do
+-- histórico). Sem elas, migrations posteriores que lhes dão GRANT/REVOKE abortam
+-- inteiras — p.ex. o hardening de 20260904233000, que protege `profiles`.
+-- Definições copiadas de produção em 09/12/2026.
+SET check_function_bodies = off;
+CREATE OR REPLACE FUNCTION public.activate_mfa_code_issue(p_user_id uuid, p_code_id uuid)
+ RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE activated boolean := false;
+BEGIN
+  IF p_user_id IS NULL OR p_code_id IS NULL THEN RETURN false; END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user_id::text, 0));
+  UPDATE public.mfa_codes SET delivered_at = pg_catalog.clock_timestamp()
+  WHERE id = p_code_id AND user_id = p_user_id AND used = false AND delivered_at IS NULL
+    AND expires_at > pg_catalog.clock_timestamp();
+  activated := FOUND;
+  RETURN activated;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.issue_mfa_code(p_user_id uuid, p_code_hash text)
+ RETURNS TABLE(status text, code_id uuid, expires_at timestamp with time zone)
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  -- (harness) corpo simplificado: os testes não emitem códigos MFA.
+  status := 'invalid'; code_id := NULL; expires_at := NULL; RETURN NEXT;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.verify_mfa_code_attempt(p_user_id uuid, p_code_hash text)
+ RETURNS TABLE(status text, remaining_attempts integer, session_expires_at timestamp with time zone)
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  -- (harness) corpo simplificado: os testes criam mfa_sessions diretamente.
+  status := 'invalid'; remaining_attempts := 0; session_expires_at := NULL; RETURN NEXT;
+END;
+$function$;
+
+-- Mais funções só de produção (só a assinatura importa aqui: as migrations dão-lhes
+-- GRANT/REVOKE). Corpos vazios — os testes não as exercitam.
+CREATE OR REPLACE FUNCTION public.consume_contact_form_attempt(p_fingerprint_hash text) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+CREATE OR REPLACE FUNCTION public.consume_public_registration_attempt(p_fingerprint_hash text) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+CREATE OR REPLACE FUNCTION public.consume_security_rate_limit(p_scope text, p_fingerprint_hash text, p_max_requests integer, p_window_seconds integer) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+CREATE OR REPLACE FUNCTION public.create_api_key_secure(p_nome text, p_permissoes text[] DEFAULT ARRAY[]::text[], p_rate_limit integer DEFAULT 60) RETURNS TABLE(id uuid, api_key text, prefixo text) LANGUAGE sql AS $$ SELECT NULL::uuid, NULL::text, NULL::text WHERE false $$;
+CREATE OR REPLACE FUNCTION public.create_inbound_webhook_secure(p_nome text, p_descricao text, p_tipo_evento text, p_modulo_destino text) RETURNS TABLE(id uuid, webhook_token text, token_prefix text) LANGUAGE sql AS $$ SELECT NULL::uuid, NULL::text, NULL::text WHERE false $$;
+CREATE OR REPLACE FUNCTION public.finalize_denuncia_attachment(p_protocolo text, p_tracking_hash text, p_storage_path text, p_original_name text, p_mime_type text, p_size bigint) RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid $$;
+CREATE OR REPLACE FUNCTION public.touch_api_key_usage(p_key_id uuid) RETURNS void LANGUAGE sql AS $$ SELECT $$;
+CREATE OR REPLACE FUNCTION public.touch_inbound_webhook_usage(p_webhook_id uuid) RETURNS void LANGUAGE sql AS $$ SELECT $$;
+SET check_function_bodies = on;
