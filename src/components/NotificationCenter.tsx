@@ -29,6 +29,9 @@ import { resolveNotificationTarget } from '@/lib/notification-target';
 import { ChangelogPanel, useChangelogFeed } from '@/components/changelog/ChangelogPanel';
 import { fetchEntityById, routeForEntity } from '@/lib/entity-search';
 import { parseDataLocal, dateFnsLocale } from '@/lib/date-utils';
+import { useConsultoria } from '@/hooks/useConsultoria';
+import { entrarEmpresa } from '@/lib/consultoria/troca-de-empresa';
+import { trocaParaNotificacao } from '@/lib/consultoria/notificacao';
 
 interface Notification {
   id: string;
@@ -37,6 +40,8 @@ interface Notification {
   type: string;
   read: boolean;
   link_to: string | null;
+  /** Empresa onde o aviso nasceu (Modo Consultoria: pode ser outro cliente). */
+  empresa_id?: string | null;
   metadata?: Record<string, unknown> | null;
   created_at: string;
   isAutomatic?: boolean;
@@ -77,6 +82,10 @@ const NotificationCenter: React.FC = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user, profile } = useAuth();
+  // Modo Consultoria: nomes dos clientes, para dizer de onde vem cada aviso.
+  const consultoria = useConsultoria();
+  const nomeDaEmpresa = (id: string) =>
+    consultoria.casa?.id === id ? consultoria.casa.nome : consultoria.espacos.find((e) => e.id === id)?.nome ?? null;
   React.useEffect(() => { setIsOpen(false); setDetail(null); setCriticalOpen(false); setTab('alerts'); }, [user?.id, profile?.empresa_id]);
   const { t, locale } = useLanguage();
   const { lidas: readAutomaticIds, marcarLidas } = useNotificacoesLidas();
@@ -434,6 +443,13 @@ const NotificationCenter: React.FC = () => {
 
   const handleNotificationClick = (notification: Notification) => {
     markRead(notification);
+    // Aviso de outro cliente: entrar nesse cliente e abrir lá o link.
+    const troca = trocaParaNotificacao(notification, profile?.empresa_id);
+    if (troca) {
+      setIsOpen(false);
+      void entrarEmpresa(troca.empresaId, troca.destino);
+      return;
+    }
     setDetail(notification);
     setIsOpen(false);
   };
@@ -535,6 +551,11 @@ const NotificationCenter: React.FC = () => {
             </p>
             {displayMessage && (
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground break-words line-clamp-2">{displayMessage}</p>
+            )}
+            {notification.empresa_id && notification.empresa_id !== profile?.empresa_id && nomeDaEmpresa(notification.empresa_id) && (
+              <p className="mt-0.5 truncate text-micro font-semibold text-info">
+                {t('consultoria.notificacao.deCliente', { cliente: nomeDaEmpresa(notification.empresa_id)! })}
+              </p>
             )}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">

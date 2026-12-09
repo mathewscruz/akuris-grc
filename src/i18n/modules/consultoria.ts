@@ -17,6 +17,9 @@ export const consultoria = {
         texto: 'Você está no espaço do cliente {cliente} · Consultoria {consultoria}',
         voltar: 'Voltar para a consultoria',
       },
+      notificacao: {
+        deCliente: 'Cliente: {cliente}',
+      },
     },
   },
   en: {
@@ -32,6 +35,9 @@ export const consultoria = {
       faixa: {
         texto: 'You are in the workspace of client {cliente} · Consultancy {consultoria}',
         voltar: 'Back to the consultancy',
+      },
+      notificacao: {
+        deCliente: 'Client: {cliente}',
       },
     },
   },
