@@ -31,6 +31,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { dateFnsLocale, formatarDiaParaDB, parseDataLocal } from '@/lib/date-utils';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 const makeTratamentoSchema = (t: (key: string) => string) => z.object({
   titulo: z.string().min(1, t('modDialogs.incidentes.tratamento.validation.tituloRequired')),
   descricao: z.string().min(1, t('modDialogs.incidentes.tratamento.validation.descricaoRequired')),
@@ -96,12 +97,7 @@ export function TratamentoDialog({ incidenteId, tratamento, onSuccess, trigger, 
   useEffect(() => {
     const loadUsers = async () => {
       if (!profile?.empresa_id) return;
-      const { data } = await supabase
-        .from('profiles')
-        .select('user_id, nome, email')
-        .eq('empresa_id', profile.empresa_id)
-        .eq('ativo', true)
-        .order('nome');
+      const { data } = await buscarUsuariosDaEmpresa();
       if (data) setUsers(data);
     };
 

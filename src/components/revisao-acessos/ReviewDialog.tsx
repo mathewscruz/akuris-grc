@@ -30,6 +30,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { parseDateForDB, formatarDiaParaDB} from "@/lib/date-utils";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { IconView } from '@/components/icons';
+import { listarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 
 const buildReviewSchema = (t: (key: string) => string) => z.object({
@@ -79,9 +80,7 @@ export function ReviewDialog({ open, onClose, review, onSuccess }: ReviewDialogP
   });
   const ownersQuery = useQuery({
     queryKey: ['review-form-owners', empresaId], enabled: open && !!empresaId,
-    queryFn: async ({ signal }) => (await readAllPages((from, to) => supabase.from('profiles')
-      .select('user_id, nome').eq('empresa_id', empresaId!).eq('ativo', true)
-      .order('nome').order('user_id').range(from, to).abortSignal(signal), signal)).data,
+    queryFn: async () => listarUsuariosDaEmpresa(),
   });
   const sistemas = systemsQuery.data ?? [];
   const usuarios = ownersQuery.data ?? [];

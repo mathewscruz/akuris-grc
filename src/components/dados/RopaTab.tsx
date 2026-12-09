@@ -56,6 +56,7 @@ import {
   resolveWorkflowStatusTone,
 } from "@/lib/status-tone";
 import { toast } from "@/lib/toast";
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 /** Chave da linha que junta os tratamentos sem ROPA. */
 export const SEM_ROPA = "__sem_ropa__";
@@ -176,10 +177,7 @@ export function RopaTab({
     queryKey: ["ropa-exercicios-perfis", empresaId],
     enabled: !!empresaId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, nome")
-        .eq("empresa_id", empresaId!);
+      const { data, error } = await buscarUsuariosDaEmpresa();
       if (error) throw error;
       return data ?? [];
     },

@@ -52,6 +52,7 @@ import { useContratoLigacoes } from '@/hooks/useDetalheLigacoes';
 import { diasAte, estadoVencimento } from '@/lib/detalhe-alertas';
 import { TrilhaAuditoria } from '@/components/common/TrilhaAuditoria';
 import { useSupplierCount } from '@/hooks/useSupplierCount';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 interface Contrato {
   id: string;
@@ -159,11 +160,8 @@ export default function Contratos() {
     enabled: !!empresaId,
     staleTime: 5 * 60 * 1000,
     queryFn: async ({ signal }) => {
-      const { data } = await readAllPages((from, to) => supabase
-        .from('profiles')
-        .select('user_id, nome, email')
-        .eq('empresa_id', empresaId!).order('user_id').range(from, to).abortSignal(signal), signal);
-      return data;
+      const { data } = await buscarUsuariosDaEmpresa();
+      return data ?? [];
     },
   });
   const nomePorUsuario = useMemo(

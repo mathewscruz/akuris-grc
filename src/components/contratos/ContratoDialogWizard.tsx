@@ -19,6 +19,7 @@ import { formatStatus } from '@/lib/text-utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { parseDataLocal } from '@/lib/date-utils';
 import { useEmpresaMoeda, MOEDAS, SIMBOLO_MOEDA, type MoedaCodigo } from '@/hooks/useEmpresaMoeda';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 interface Contrato {
   id: string;
@@ -185,12 +186,7 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
 
       if (!profile?.empresa_id) return;
 
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('user_id, nome')
-        .eq('ativo', true)
-        .eq('empresa_id', profile.empresa_id)
-        .order('nome');
+      const { data, error } = await buscarUsuariosDaEmpresa();
 
       if (error) throw error;
       setUsuarios(data || []);

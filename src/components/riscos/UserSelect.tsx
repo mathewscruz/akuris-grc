@@ -12,6 +12,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { IconSort, IconPerson, IconCheck } from '@/components/icons';
 import { splitResponsavel } from '@/lib/uuid';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
 
@@ -55,12 +56,7 @@ export function UserSelect({ value, onValueChange, placeholder, id, excludedUser
 
   const fetchUsuarios = async () => {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('user_id, nome, email, role, foto_url')
-        .eq('empresa_id', profile?.empresa_id)
-        .eq('ativo', true)
-        .order('nome');
+      const { data, error } = await buscarUsuariosDaEmpresa();
 
       if (error) throw error;
       

@@ -41,6 +41,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { intlLocale, parseDataLocal } from '@/lib/date-utils';
 import { exigirEscrita } from '@/lib/supabase-write';
 import { getRequirementCompletionCriteria, type RequirementCompletionKey } from '@/lib/gap-requirement-completion';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 interface RequirementDetail {
   id: string;
   codigo: string;
@@ -450,7 +451,7 @@ export const RequirementDetailDialog: React.FC<RequirementDetailDialogProps> = (
     setLoading(true);
     try {
       const [usersRes, riscosRes, evidenceLinksRes] = await Promise.all([
-        supabase.from('profiles').select('user_id, nome, email').eq('empresa_id', empresaId).order('nome'),
+        buscarUsuariosDaEmpresa(),
         supabase.from('riscos').select('id, nome, nivel_risco_inicial, nivel_risco_residual').eq('empresa_id', empresaId).order('nome'),
         supabase.from('evidence_library_links').select('id', { count: 'exact', head: true })
           .eq('requirement_id', requirement.id).eq('empresa_id', empresaId),

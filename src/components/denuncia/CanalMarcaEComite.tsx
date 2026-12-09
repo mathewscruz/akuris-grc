@@ -37,6 +37,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/lib/toast';
 import { LOCALE_OPTIONS } from '@/components/LanguageSelector';
 import { useJurisdicao } from '@/hooks/useJurisdicao';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 /** Lei n.º 93/2021, art. 20.º: pelo menos cinco anos. */
 const RETENCAO_MINIMA_PT = 60;
@@ -127,10 +128,7 @@ export function CanalMarcaEComite() {
     queryKey: ['denuncia-candidatos', empresaId, comite.length],
     enabled: !!empresaId,
     queryFn: async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('user_id, nome, email')
-        .eq('empresa_id', empresaId!);
+      const { data } = await buscarUsuariosDaEmpresa();
       const dentro = new Set(comite.map((m) => m.user_id));
       return (data ?? []).filter((p) => !dentro.has(p.user_id));
     },

@@ -19,9 +19,9 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-const { from } = vi.hoisted(() => ({ from: vi.fn() }));
+const { from, rpc } = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { from } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { from, rpc } }));
 vi.mock('@/components/AuthProvider', () => ({
   useAuth: () => ({ profile: { empresa_id: 'empresa-1' } }),
 }));
@@ -34,6 +34,11 @@ const FORA_DA_LISTA = '22222222-2222-4222-8222-222222222222';
 
 /** Uma pessoa activa na empresa; e uma que existe mas não está na lista. */
 function backend({ comOrfao = true }: { comOrfao?: boolean } = {}) {
+  // A lista vem da base (`usuarios_da_empresa`), que no Modo Consultoria inclui a equipa da consultoria.
+  rpc.mockImplementation((fn: string) => {
+    if (fn !== 'usuarios_da_empresa') throw new Error(`rpc inesperada: ${fn}`);
+    return Promise.resolve({ data: [{ user_id: DA_LISTA, nome: 'Grace Karen', email: 'grace@exemplo.pt' }], error: null });
+  });
   from.mockImplementation((tabela: string) => {
     if (tabela !== 'profiles') throw new Error(`tabela inesperada: ${tabela}`);
     const lista = {

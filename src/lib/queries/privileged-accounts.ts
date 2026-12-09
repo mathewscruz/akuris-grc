@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { readAllPages, readAllPagesByIds } from '@/lib/read-all-pages';
 import { accountReviewContext } from '@/lib/privileged-review';
 import { splitResponsavel } from '@/lib/uuid';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 export async function loadPrivilegedAccounts(empresaId: string, signal?: AbortSignal) {
   const { data: accounts } = await readAllPages((from, to) => {
@@ -30,7 +31,11 @@ export async function loadPrivilegedAccounts(empresaId: string, signal?: AbortSi
       return signal ? query.abortSignal(signal) : query;
     }, signal),
   ]);
-  const names = new Map(people.map(p => [p.user_id, p.nome]));
+  const ownerIds = accounts.flatMap(a => {
+    const id = splitResponsavel(a.sistemas_privilegiados?.responsavel_sistema).userId;
+    return id ? [id] : [];
+  });
+  const names = new Map([...people, ...(await perfisEmFalta(ownerIds, people))].map(p => [p.user_id, p.nome]));
   return accounts.map(a => {
     const owner = splitResponsavel(a.sistemas_privilegiados?.responsavel_sistema);
     const context = accountReviewContext(a, campaigns, decisions);

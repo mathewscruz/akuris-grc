@@ -33,6 +33,7 @@ import { useJurisdicao } from "@/hooks/useJurisdicao";
 import { ehDadoSensivel } from "@/lib/jurisdicao";
 import { BasesLegaisEditor } from "@/components/dados/BasesLegaisEditor";
 import type { BaseLegalEntrada } from "@/hooks/useRopaBasesLegais";
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 interface RopaDialogProps {
   isOpen: boolean;
@@ -179,11 +180,7 @@ export function RopaDialog({
   const loadUsuarios = async () => {
     if (!empresaId) return;
     try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("user_id, nome, email")
-        .eq("empresa_id", empresaId)
-        .order("nome");
+      const { data, error } = await buscarUsuariosDaEmpresa();
 
       if (error) throw error;
       setUsuarios(data || []);

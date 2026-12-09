@@ -8,6 +8,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { logger } from "@/lib/logger";
 import { normalizeRopaLabel } from "@/lib/ropa-schema";
 import { formatarDiaParaDB } from "@/lib/date-utils";
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 interface Props {
   registos: any[];
   /**
@@ -66,10 +67,7 @@ export function RopaImportExport({ registos, exercicioId, onImported }: Props) {
         return;
       }
 
-      const { data: perfis } = await supabase
-        .from("profiles")
-        .select("user_id, nome, email")
-        .eq("empresa_id", empresaId);
+      const { data: perfis } = await buscarUsuariosDaEmpresa();
 
       const resolveUser = (name: string) => {
         const norm = normalizeRopaLabel(name);

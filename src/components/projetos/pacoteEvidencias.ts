@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { supabase } from '@/integrations/supabase/client';
 import { loadAkurisLogo, addAkurisHeader, addAkurisFooter, AKURIS_COLORS } from '@/lib/pdf-utils';
 import { intlLocale } from '@/lib/date-utils';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 type TFn = (key: string, params?: Record<string, string | number>) => string;
 
@@ -34,7 +35,8 @@ export async function gerarPacoteEvidencias(projeto: { id: string; nome: string;
   ((reqs as any).data ?? []).forEach((r: any) => { nomeAlvo[r.id] = [r.codigo, r.titulo].filter(Boolean).join(' '); });
   ((ctls as any).data ?? []).forEach((r: any) => { nomeAlvo[r.id] = [r.codigo, r.nome].filter(Boolean).join(' '); });
   const nomeUser: Record<string, string> = {};
-  ((users as any).data ?? []).forEach((u: any) => { nomeUser[u.user_id] = u.nome; });
+  const usersData = ((users as any).data ?? []) as Array<{ user_id: string; nome: string }>;
+  [...usersData, ...(await perfisEmFalta(userIds as string[], usersData))].forEach((u) => { nomeUser[u.user_id] = u.nome; });
   const data = (s: string) => new Date(s).toLocaleDateString(intlLocale());
 
   const doc = new jsPDF();

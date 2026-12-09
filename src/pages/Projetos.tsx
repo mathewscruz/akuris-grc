@@ -26,6 +26,7 @@ import { parseDataLocal } from '@/lib/date-utils';
 import { formatStatus } from '@/lib/text-utils';
 import { OwnerCell } from '@/components/ui/owner-cell';
 import { RecordProgress } from '@/components/ui/record-progress';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 
 
@@ -84,7 +85,7 @@ export default function Projetos() {
     queryKey: ['projetos-owners', empresaId], enabled: !!empresaId,
     queryFn: async () => {
       if (!empresaId) return [];
-      const result = await supabase.from('profiles').select('user_id,nome,foto_url').eq('empresa_id', empresaId);
+      const result = await buscarUsuariosDaEmpresa();
       if (result.error) throw result.error;
       return result.data ?? [];
     },

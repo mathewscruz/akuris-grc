@@ -44,6 +44,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 import { severidadeDeFaixas } from '@/lib/metrics/riscos';
 import { compararEscala } from '@/lib/ordem-de-escala';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 /**
  * Severidade (escala de risco) → prioridade (escala de execução).
@@ -199,7 +200,8 @@ export default function PlanosAcao() {
           .select('user_id, nome, foto_url')
           .eq('empresa_id', empresaId)
           .in('user_id', ids);
-        profMap = Object.fromEntries((profs || []).map((p: any) => [p.user_id, { nome: p.nome, foto_url: p.foto_url }]));
+        const todos = [...(profs || []), ...(await perfisEmFalta(ids as string[], profs))];
+        profMap = Object.fromEntries(todos.map((p: any) => [p.user_id, { nome: p.nome, foto_url: p.foto_url }]));
       }
       return rows.map((r: any) => ({ ...r, profiles: r.responsavel_id ? (profMap[r.responsavel_id] || null) : null }));
     },

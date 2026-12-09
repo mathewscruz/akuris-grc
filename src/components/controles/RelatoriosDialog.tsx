@@ -27,6 +27,7 @@ import { formatMonthYearLabel, intlLocale, parseDataLocal, formatarDiaParaDB, fo
 import { pct } from '@/lib/metrics/core';
 import { useAuth } from '@/components/AuthProvider';
 import { logger } from '@/lib/logger';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 interface RelatoriosDialogProps {
   open: boolean;
@@ -69,7 +70,7 @@ export function RelatoriosDialog({ open, onOpenChange }: RelatoriosDialogProps) 
     enabled: open && !!empresaId,
     queryFn: async () => {
       if (!empresaId) return [];
-      const { data, error } = await supabase.from('profiles').select('user_id, nome').eq('empresa_id', empresaId);
+      const { data, error } = await buscarUsuariosDaEmpresa();
       if (error) throw error;
       return data ?? [];
     },

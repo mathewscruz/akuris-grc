@@ -27,6 +27,7 @@ import { OwnerCell } from '@/components/ui/owner-cell';
 import { RecordProgress } from '@/components/ui/record-progress';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { resolveCriticidadeTone, resolvePlanoStatusTone } from '@/lib/status-tone';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 
 const tipoMap: Record<string, string> = {
@@ -82,7 +83,7 @@ export default function Continuidade() {
     queryFn: async () => {
       if (!empresaId) return null;
       const [people, tasks] = await Promise.all([
-        supabase.from('profiles').select('user_id,nome,foto_url').eq('empresa_id', empresaId),
+        buscarUsuariosDaEmpresa(),
         supabase.from('continuidade_tarefas').select('plano_id,status').eq('empresa_id', empresaId),
       ]);
       if (people.error) throw people.error;

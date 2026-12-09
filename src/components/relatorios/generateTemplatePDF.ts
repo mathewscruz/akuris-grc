@@ -11,6 +11,7 @@ import { intlLocale, parseDataLocal } from '@/lib/date-utils';
 import { severidadeDeFaixas } from '@/lib/metrics/riscos';
 import { somaPorMoeda } from '@/lib/metrics/contratos';
 import { formatMoedasSomadas, getMoedaAtual } from '@/hooks/useEmpresaMoeda';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 const PDF_LABELS: Record<string, string> = {
   "Responsavel indisponivel": "Owner unavailable",
   "Retrato atual e incidentes dos ultimos 90 dias": "Current snapshot and incidents from the last 90 days",
@@ -325,8 +326,7 @@ async function fetchRiscosData(empresaId: string) {
   const respIds = [...new Set(r.map(x => x.responsavel).filter((v: any) => v && uuidRe.test(v)))] as string[];
   let respMap: Record<string, string> = {};
   if (respIds.length) {
-    const { data: profs } = await readAllPages((from, to) => supabase.from('profiles').select('user_id, nome').eq('empresa_id', empresaId).order('id').range(from, to));
-    respMap = Object.fromEntries((profs || []).map((p: any) => [p.user_id, p.nome]));
+    respMap = await nomesPerfis(empresaId);
   }
   const respLabel = (v: any) => (v ? (respMap[v] || (uuidRe.test(v) ? tr('Responsavel indisponivel') : v)) : '-');
   return {
@@ -732,8 +732,13 @@ const hojeISO = () => new Date().toISOString().slice(0, 10);
 const fmtData = (v?: string | null) => (v ? parseDataLocal(String(v).slice(0, 10)).toLocaleDateString(intlLocale()) : '-');
 
 async function nomesPerfis(empresaId: string): Promise<Record<string, string>> {
-  const { data } = await readAllPages((from, to) => supabase.from('profiles').select('user_id, nome').eq('empresa_id', empresaId).order('id').range(from, to));
-  return Object.fromEntries((data || []).map((p: any) => [p.user_id, p.nome]));
+  // Perfis da empresa (incluindo inativos, para o histórico) + a equipa da
+  // consultoria quando isto é um espaço de cliente.
+  const [{ data }, equipa] = await Promise.all([
+    readAllPages((from, to) => supabase.from('profiles').select('user_id, nome').eq('empresa_id', empresaId).order('id').range(from, to)),
+    buscarUsuariosDaEmpresa(),
+  ]);
+  return Object.fromEntries([...(equipa.data ?? []), ...(data || [])].map((p: any) => [p.user_id, p.nome]));
 }
 
 async function fetchPlanosAcaoData(empresaId: string) {

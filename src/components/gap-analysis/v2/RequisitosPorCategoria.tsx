@@ -13,6 +13,7 @@ import { OwnerCell } from '@/components/ui/owner-cell';
 import { resolveConformityTone } from '@/lib/status-tone';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { IconChevronDown, IconFileText, IconArrowRight } from '@/components/icons';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 interface Props {
   frameworkId: string;
@@ -52,7 +53,8 @@ export function RequisitosPorCategoria({ frameworkId, empresaId, refreshKey, cat
       const pessoas = new Map<string, { nome: string; foto: string | null }>();
       if (ids.length) {
         const { data } = await supabase.from('profiles').select('user_id,nome,foto_url').eq('empresa_id', empresaId).in('user_id', ids);
-        (data ?? []).forEach((p: any) => pessoas.set(p.user_id, { nome: p.nome, foto: p.foto_url }));
+        [...(data ?? []), ...(await perfisEmFalta(ids as string[], data))]
+          .forEach((p: any) => pessoas.set(p.user_id, { nome: p.nome, foto: p.foto_url }));
       }
       const cont = new Map<string, number>();
       (links.data ?? []).forEach((l: any) => l.requirement_id && cont.set(l.requirement_id, (cont.get(l.requirement_id) ?? 0) + 1));

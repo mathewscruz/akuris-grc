@@ -79,6 +79,7 @@ import { toast as sonnerToast } from '@/lib/toast';
 import { CriarTarefaMenuItem } from '@/components/projetos/CriarTarefaMenuItem';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { usePermissions } from '@/hooks/usePermissions';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 interface Risco {
   id: string;
@@ -283,9 +284,8 @@ export function Riscos() {
             .select('user_id, nome, foto_url')
             .eq('empresa_id', profile!.empresa_id).in('user_id', ids).order('user_id').range(from, to).abortSignal(signal), signal);
 
-          profileMap = new Map(
-            profiles?.map(p => [p.user_id, { nome: p.nome, foto_url: p.foto_url }]) || []
-          );
+          const todos = [...(profiles ?? []), ...(await perfisEmFalta(responsavelIds, profiles))];
+          profileMap = new Map(todos.map(p => [p.user_id, { nome: p.nome, foto_url: p.foto_url }]));
         }
 
         return normalizedData.map(risco => {

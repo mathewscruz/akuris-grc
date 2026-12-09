@@ -35,6 +35,7 @@ import { useJurisdicao } from '@/hooks/useJurisdicao';
 import type { JurisdicaoCodigo } from '@/lib/jurisdicao';
 import { summarizeGaps, isGapCritico, EMPTY_GAP_SUMMARY, type GapSummary } from '@/lib/gap-criticality';
 import { IconShield, IconChevronDown, IconIdea as IconSparkle } from '@/components/icons';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 interface Framework {
   id: string;
@@ -479,7 +480,8 @@ export default function GapAnalysisFrameworks() {
       if (userIds.length) {
         const { data } = await supabase.from('profiles').select('user_id, nome, foto_url')
           .eq('empresa_id', empresaId!).in('user_id', userIds);
-        (data || []).forEach((p: any) => { pessoas[p.user_id] = { nome: p.nome, foto: p.foto_url, userId: p.user_id }; });
+        [...(data || []), ...(await perfisEmFalta(userIds, data))]
+          .forEach((p: any) => { pessoas[p.user_id] = { nome: p.nome, foto: p.foto_url, userId: p.user_id }; });
       }
       const responsavel: Record<string, { nome: string; foto?: string | null; userId?: string | null } | null> = {};
       Object.entries(topo).forEach(([fw, uid]) => { responsavel[fw] = pessoas[uid] ?? null; });

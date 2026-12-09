@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ rows: {} as Record<string, any[]>, calls: [] as any[], fail: '' }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: (table: string) => {
+vi.mock('@/integrations/supabase/client', () => ({ supabase: {
+  // Nomes em falta são completados pela equipa da consultoria (Modo Consultoria); aqui não há nenhuma.
+  rpc: () => Promise.resolve({ data: [], error: null }),
+  from: (table: string) => {
   const filters: [string, unknown][] = []; const memberships: [string, string[]][] = [];
   let start = 0; let end = 999;
   const query: any = {

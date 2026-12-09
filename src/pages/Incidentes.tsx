@@ -59,6 +59,7 @@ import { isUuid } from '@/lib/uuid';
 
 import { severidadeDeFaixas } from '@/lib/metrics/riscos';
 import { compararEscala } from '@/lib/ordem-de-escala';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 interface Incidente {
   id: string;
   titulo: string;
@@ -177,12 +178,18 @@ export default function Incidentes() {
     enabled: !!empresaId,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, user_id, nome, email')
-        .eq('empresa_id', empresaId!);
+      // Registos antigos guardam profiles.id como responsável: manter o id na
+      // lista, e juntar a equipa da consultoria quando isto é um espaço de cliente.
+      const [{ data, error }, equipa] = await Promise.all([
+        supabase.from('profiles').select('id, user_id, nome, email').eq('empresa_id', empresaId!),
+        buscarUsuariosDaEmpresa(),
+      ]);
       if (error) throw error;
-      return data || [];
+      const ja = new Set((data ?? []).map((p) => p.user_id));
+      const daConsultoria = (equipa.data ?? [])
+        .filter((p) => !ja.has(p.user_id))
+        .map((p) => ({ id: p.user_id, user_id: p.user_id, nome: p.nome, email: p.email }));
+      return [...(data ?? []), ...daConsultoria];
     },
   });
   const nomePorUsuario = useMemo(() => {

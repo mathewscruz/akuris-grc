@@ -46,6 +46,7 @@ import { isDocumentoVencido } from '@/lib/metrics';
 import { PageSkeleton } from '@/components/ui/page-skeleton';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { formatDateOnly, parseDataLocal, formatarDiaParaDB} from '@/lib/date-utils';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 interface Documento {
   id: string;
@@ -156,10 +157,7 @@ export default function Documentos() {
     enabled: !!empresaId,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('user_id, nome, email')
-        .eq('empresa_id', empresaId!);
+      const { data } = await buscarUsuariosDaEmpresa();
       return data || [];
     },
   });

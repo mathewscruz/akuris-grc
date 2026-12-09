@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { readAllPages, readAllPagesByIds } from '@/lib/read-all-pages';
 import { resumirTestesPorControlo } from '@/lib/controle-testes';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 /** Read all tenant list pages. This is not a transactional database snapshot. */
 export async function loadControls(empresaId: string, signal?: AbortSignal) {
@@ -22,7 +23,9 @@ export async function loadControls(empresaId: string, signal?: AbortSignal) {
     }, signal),
   ]);
   const summary = resumirTestesPorControlo(tests);
-  const people = new Map(profiles.map(p => [p.user_id, p]));
+  const respIds = controls.flatMap(c => c.responsavel_id ? [c.responsavel_id] : []);
+  const people = new Map<string, { nome: string | null; foto_url: string | null }>(
+    [...profiles, ...(await perfisEmFalta(respIds, profiles))].map(p => [p.user_id, p]));
   return controls.map(c => ({ ...c,
     responsavel_nome: people.get(c.responsavel_id ?? '')?.nome ?? null,
     responsavel_foto: people.get(c.responsavel_id ?? '')?.foto_url ?? null,

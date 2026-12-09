@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/lib/toast';
 import { logger } from '@/lib/logger';
+import { perfisEmFalta } from '@/lib/queries/usuarios-da-empresa';
 
 /** Nome de quem enviou cada análise — só perfis da mesma empresa. */
 export function useAutoresDaEmpresa(empresaId: string | null | undefined, analises: { created_by?: string | null }[]) {
@@ -12,9 +13,10 @@ export function useAutoresDaEmpresa(empresaId: string | null | undefined, analis
     if (!empresaId || !ids.length) return;
     let vivo = true;
     supabase.from('profiles').select('user_id, nome').eq('empresa_id', empresaId).in('user_id', ids)
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (error) { logger.warn('Autores das análises indisponíveis', { error: error.message }); return; }
-        if (vivo) setNomes(Object.fromEntries((data ?? []).map((p: any) => [p.user_id, p.nome || ''])));
+        const todos = [...(data ?? []), ...(await perfisEmFalta(ids, data))];
+        if (vivo) setNomes(Object.fromEntries(todos.map((p: any) => [p.user_id, p.nome || ''])));
       });
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatDateOnly } from '@/lib/date-utils';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 interface Contrato {
   id: string;
@@ -100,12 +101,7 @@ export function MarcosDialog({ contrato, open, onOpenChange }: MarcosDialogProps
 
       if (!profile?.empresa_id) return;
 
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('user_id, nome')
-        .eq('ativo', true)
-        .eq('empresa_id', profile.empresa_id)
-        .order('nome');
+      const { data, error } = await buscarUsuariosDaEmpresa();
 
       if (error) throw error;
       setUsuarios(data || []);

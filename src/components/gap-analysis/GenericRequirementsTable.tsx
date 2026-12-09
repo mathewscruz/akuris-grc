@@ -39,6 +39,7 @@ import { useRequisitoRiscos } from "@/hooks/useRiscoRequisitos";
 import { useRequisitoControles } from "@/hooks/useControleRequisitos";
 import { datePattern } from '@/lib/date-utils';
 import { fetchFrameworkRequirements } from '@/lib/framework-requirements';
+import { buscarUsuariosDaEmpresa } from '@/lib/queries/usuarios-da-empresa';
 
 interface Requirement {
   id: string;
@@ -343,11 +344,7 @@ export const GenericRequirementsTable: React.FC<GenericRequirementsTableProps> =
     if (!empresaId) return;
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('user_id, nome, email')
-        .eq('empresa_id', empresaId)
-        .eq('ativo', true);
+      const { data, error } = await buscarUsuariosDaEmpresa();
       if (cancelled) return;
       if (error) {
         logger.error('Erro ao carregar usuários da empresa', { error: error.message });
