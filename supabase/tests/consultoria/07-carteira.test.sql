@@ -150,3 +150,10 @@ SELECT pg_temp.verifica(
    FROM (SELECT public.consultoria_contexto() AS c) x),
   'empresa B2B: nada de consultoria');
 RESET ROLE;
+
+-- O contexto diz quantos clientes ativos há e qual o limite.
+SELECT pg_temp.como('c0000000-0000-4000-8000-0000000000a1');
+SELECT pg_temp.verifica(
+  (SELECT (c->>'limite_espacos')::int = 2 AND (c->>'espacos_ativos')::int = 2 FROM (SELECT public.consultoria_contexto() AS c) x),
+  'contexto traz limite e espaços ativos (E1 + E3; E2 arquivado)');
+RESET ROLE;

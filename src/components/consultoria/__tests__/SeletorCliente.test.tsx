@@ -13,6 +13,7 @@ vi.mock('@/contexts/LanguageContext', () => ({
 
 const base: Consultoria = {
   carregado: true, eConsultoria: false, emEspaco: false, podeGerir: false, casa: null, espacoAtual: null, espacos: [],
+  limiteEspacos: 0, espacosAtivos: 0,
 };
 
 beforeEach(() => {

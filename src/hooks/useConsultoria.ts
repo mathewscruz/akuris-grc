@@ -20,6 +20,9 @@ export interface Consultoria {
   espacoAtual: EmpresaRef | null;
   /** Clientes ativos a que o utilizador tem acesso (para o seletor). */
   espacos: EmpresaRef[];
+  /** Limite de clientes ativos do plano (definido pela Akuris) e quantos estão em uso. */
+  limiteEspacos: number;
+  espacosAtivos: number;
 }
 
 interface ContextoRpc {
@@ -30,6 +33,8 @@ interface ContextoRpc {
   em_espaco: boolean;
   espaco_id?: string | null;
   espaco_nome?: string | null;
+  limite_espacos?: number | null;
+  espacos_ativos?: number | null;
 }
 
 /** Onde está o utilizador no Modo Consultoria, e para onde pode ir. */
@@ -70,5 +75,7 @@ export function useConsultoria(): Consultoria {
     casa: c ? { id: c.casa_id, nome: c.casa_nome } : null,
     espacoAtual: c?.em_espaco && c.espaco_id ? { id: c.espaco_id, nome: c.espaco_nome ?? '' } : null,
     espacos: carteira.data ?? [],
+    limiteEspacos: c?.limite_espacos ?? 0,
+    espacosAtivos: c?.espacos_ativos ?? 0,
   };
 }

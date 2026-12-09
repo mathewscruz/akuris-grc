@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
-import { IconChevronDown, SaidaIcon } from '@/components/icons';
+import { IconBriefcase, IconChevronDown, SaidaIcon } from '@/components/icons';
+import { useConsultoria } from '@/hooks/useConsultoria';
 import logoMini from '@/assets/akuris-logo.png';
 import akurisMark from '@/assets/akuris-mark.png.asset.json';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -42,6 +43,7 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const { canAccess } = usePermissions();
   const { t } = useLanguage();
+  const consultoria = useConsultoria();
   const location = useLocation();
   const currentPath = location.pathname;
   const menuSections = getMenuSections(t);
@@ -258,6 +260,14 @@ export function AppSidebar() {
      "Sair", que continua no rodapé. */
   const menuItems = (() => {
     const items = getVisibleSections().flatMap((section) => section.items);
+    // Modo Consultoria: a carteira de clientes, só na casa da consultoria.
+    if (consultoria.eConsultoria && !consultoria.emEspaco) {
+      items.push({
+        title: t('consultoria.carteira.menu'),
+        url: '/consultoria',
+        icon: IconBriefcase,
+      });
+    }
     if (canAccess('configuracoes')) {
       items.push({
         title: t('sidebar.settings'),

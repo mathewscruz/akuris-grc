@@ -74,6 +74,7 @@ const DenunciaFormulario = React.lazy(
 const DenunciaConsulta = React.lazy(() => import("@/pages/DenunciaConsulta"));
 const Configuracoes = React.lazy(() => import("@/pages/Configuracoes"));
 const AdminAkuris = React.lazy(() => import("@/pages/AdminAkuris"));
+const Consultoria = React.lazy(() => import("@/pages/Consultoria"));
 const NotFound = React.lazy(() => import("@/pages/NotFound"));
 const LandingPage = React.lazy(() => import("@/pages/LandingPage"));
 const PublicResource = React.lazy(() => import("@/pages/PublicResource"));
@@ -632,6 +633,8 @@ function App() {
                         }
                       />
                       <Route path="/admin-akuris" element={<AdminAkuris />} />
+                      {/* Carteira de clientes: a própria página só abre para consultorias, a partir da casa. */}
+                      <Route path="/consultoria" element={<Consultoria />} />
                     </Route>
 
                     {/* Redirecionamentos legados não precisam montar o casco antes de navegar. */}

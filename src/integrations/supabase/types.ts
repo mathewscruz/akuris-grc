@@ -13155,6 +13155,17 @@ export type Database = {
         Returns: undefined
       }
       consultoria_exportar_espaco: { Args: { p_espaco: string }; Returns: Json }
+      consultoria_equipa: {
+        Args: { p_espaco: string }
+        Returns: {
+          acesso_perfil_id: string | null
+          acesso_role: Database["public"]["Enums"]["user_role"] | null
+          e_admin_da_casa: boolean
+          email: string
+          nome: string
+          user_id: string
+        }[]
+      }
       consultoria_reativar_espaco: { Args: { p_espaco: string }; Returns: undefined }
       consultoria_remover_acesso: {
         Args: { p_espaco: string; p_user: string }

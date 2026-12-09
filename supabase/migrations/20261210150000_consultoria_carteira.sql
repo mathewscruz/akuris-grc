@@ -369,11 +369,38 @@ AS $function$
     'pode_gerir', p.empresa_origem_id IS NULL AND p.role IN ('admin', 'super_admin') AND public.e_consultoria(casa.id),
     'em_espaco', p.empresa_origem_id IS NOT NULL,
     'espaco_id', CASE WHEN p.empresa_origem_id IS NOT NULL THEN atual.id END,
-    'espaco_nome', CASE WHEN p.empresa_origem_id IS NOT NULL THEN atual.nome END)
+    'espaco_nome', CASE WHEN p.empresa_origem_id IS NOT NULL THEN atual.nome END,
+    'limite_espacos', casa.limite_espacos_cliente,
+    'espacos_ativos', (SELECT count(*) FROM public.empresas s
+                       WHERE s.consultoria_id = casa.id AND s.espaco_arquivado_em IS NULL))
   FROM public.profiles p
   JOIN public.empresas casa ON casa.id = coalesce(p.empresa_origem_id, p.empresa_id)
   JOIN public.empresas atual ON atual.id = p.empresa_id
   WHERE p.user_id = auth.uid() AND public.has_valid_mfa_session();
+$function$;
+
+-- ── Equipa de um espaço ────────────────────────────────────────────────────
+-- Quem é da consultoria (mesmo se agora estiver dentro de um cliente), o papel que
+-- tem na casa e o acesso que tem a este espaço. Admins da casa: acesso implícito.
+CREATE OR REPLACE FUNCTION public.consultoria_equipa(p_espaco uuid)
+RETURNS TABLE(user_id uuid, nome text, email text, e_admin_da_casa boolean,
+              acesso_role public.user_role, acesso_perfil_id uuid)
+LANGUAGE plpgsql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE v_casa uuid := public.consultoria_exige_admin_em_casa();
+BEGIN
+  PERFORM public.consultoria_espaco_da_casa(p_espaco, v_casa);
+  RETURN QUERY
+  SELECT p.user_id, p.nome, p.email,
+         (CASE WHEN p.empresa_origem_id IS NULL THEN p.role ELSE p.role_origem END) IN ('admin', 'super_admin'),
+         a.role, a.permission_profile_id
+  FROM public.profiles p
+  LEFT JOIN public.consultoria_acessos a ON a.user_id = p.user_id AND a.empresa_id = p_espaco
+  WHERE coalesce(p.empresa_origem_id, p.empresa_id) = v_casa AND p.ativo
+  ORDER BY p.nome;
+END;
 $function$;
 
 REVOKE EXECUTE ON FUNCTION public.consultoria_exige_admin_em_casa(), public.consultoria_espaco_da_casa(uuid, uuid)
@@ -381,11 +408,11 @@ REVOKE EXECUTE ON FUNCTION public.consultoria_exige_admin_em_casa(), public.cons
 REVOKE EXECUTE ON FUNCTION public.consultoria_criar_espaco(text, text, text),
   public.consultoria_definir_acesso(uuid, uuid, public.user_role, uuid), public.consultoria_remover_acesso(uuid, uuid),
   public.consultoria_arquivar_espaco(uuid), public.consultoria_reativar_espaco(uuid), public.consultoria_carteira(),
-  public.consultoria_exportar_espaco(uuid), public.consultoria_contexto() FROM PUBLIC, anon;
+  public.consultoria_exportar_espaco(uuid), public.consultoria_contexto(), public.consultoria_equipa(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.consultoria_criar_espaco(text, text, text),
   public.consultoria_definir_acesso(uuid, uuid, public.user_role, uuid), public.consultoria_remover_acesso(uuid, uuid),
   public.consultoria_arquivar_espaco(uuid), public.consultoria_reativar_espaco(uuid), public.consultoria_carteira(),
-  public.consultoria_exportar_espaco(uuid), public.consultoria_contexto() TO authenticated;
+  public.consultoria_exportar_espaco(uuid), public.consultoria_contexto(), public.consultoria_equipa(uuid) TO authenticated;
 
 DO $$
 BEGIN
