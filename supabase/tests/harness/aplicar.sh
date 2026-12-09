@@ -36,14 +36,28 @@ aplicar_um() {
 }
 
 ls "$MIGDIR"/*.sql >"$SAIDA/pendentes.txt"
+: >"$SAIDA/repetidas.txt"
 total=$(wc -l <"$SAIDA/pendentes.txt")
 for passo in 1 2 3 4; do
   : >"$SAIDA/proximos.txt"
+  [ "$passo" -gt 1 ] && cat "$SAIDA/pendentes.txt" >>"$SAIDA/repetidas.txt"
   while read -r f; do aplicar_um "$f" || echo "$f" >>"$SAIDA/proximos.txt"; done <"$SAIDA/pendentes.txt"
   antes=$(wc -l <"$SAIDA/pendentes.txt"); depois=$(wc -l <"$SAIDA/proximos.txt")
   mv "$SAIDA/proximos.txt" "$SAIDA/pendentes.txt"
   { [ "$depois" -eq 0 ] || [ "$depois" -eq "$antes" ]; } && break
 done
+
+# As repetições correm migrations antigas depois das novas e podem repor versões
+# antigas de funções/políticas. Reaplica, por ordem, tudo o que vem depois da
+# migration mais recente que foi repetida.
+ultima_repetida=$(cat "$SAIDA"/repetidas.txt 2>/dev/null | xargs -r -n1 basename | sort | tail -1)
+if [ -n "$ultima_repetida" ]; then
+  for f in $(ls "$MIGDIR"/*.sql); do
+    [[ "$(basename "$f")" > "$ultima_repetida" ]] || continue
+    grep -qxF "$f" "$SAIDA/pendentes.txt" && continue
+    aplicar_um "$f" || true
+  done
+fi
 
 : >"$SAIDA/com-erro.txt"
 while read -r f; do
