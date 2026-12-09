@@ -1865,6 +1865,36 @@ export type Database = {
         }
         Relationships: []
       }
+      consultoria_acessos: {
+        Row: {
+          concedido_por: string | null
+          created_at: string
+          empresa_id: string
+          id: string
+          permission_profile_id: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }
+        Insert: {
+          concedido_por?: string | null
+          created_at?: string
+          empresa_id: string
+          id?: string
+          permission_profile_id?: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }
+        Update: {
+          concedido_por?: string | null
+          created_at?: string
+          empresa_id?: string
+          id?: string
+          permission_profile_id?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       contact_form_rate_limits: {
         Row: {
           created_at: string
@@ -5732,6 +5762,9 @@ export type Database = {
           slug: string | null
           status_licenca: string | null
           updated_at: string
+          consultoria_id: string | null
+          espaco_arquivado_em: string | null
+          limite_espacos_cliente: number
         }
         ComputedFields: never
         Insert: {
@@ -5759,6 +5792,9 @@ export type Database = {
           slug?: string | null
           status_licenca?: string | null
           updated_at?: string
+          consultoria_id?: string | null
+          espaco_arquivado_em?: string | null
+          limite_espacos_cliente?: number
         }
         Update: {
           agente_tratamento_pequeno_porte?: boolean
@@ -5785,6 +5821,9 @@ export type Database = {
           slug?: string | null
           status_licenca?: string | null
           updated_at?: string
+          consultoria_id?: string | null
+          espaco_arquivado_em?: string | null
+          limite_espacos_cliente?: number
         }
         Relationships: [
           {
@@ -8105,6 +8144,7 @@ export type Database = {
           type: string | null
           updated_at: string
           user_id: string
+          empresa_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -8118,6 +8158,7 @@ export type Database = {
           type?: string | null
           updated_at?: string
           user_id: string
+          empresa_id?: string | null
         }
         Update: {
           created_at?: string
@@ -8130,6 +8171,7 @@ export type Database = {
           type?: string | null
           updated_at?: string
           user_id?: string
+          empresa_id?: string | null
         }
         Relationships: []
       }
@@ -8311,6 +8353,7 @@ export type Database = {
           recursos_destacados: NonNullable<Json>
           setup_observacao: string | null
           updated_at: string
+          permite_espacos_cliente: boolean
         }
         ComputedFields: never
         Insert: {
@@ -8335,6 +8378,7 @@ export type Database = {
           recursos_destacados?: NonNullable<Json>
           setup_observacao?: string | null
           updated_at?: string
+          permite_espacos_cliente?: boolean
         }
         Update: {
           ativo?: boolean | null
@@ -8358,6 +8402,7 @@ export type Database = {
           recursos_destacados?: NonNullable<Json>
           setup_observacao?: string | null
           updated_at?: string
+          permite_espacos_cliente?: boolean
         }
         Relationships: []
       }
@@ -9147,6 +9192,10 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
           user_id: string
+          acessos_origem: Json | null
+          empresa_origem_id: string | null
+          permission_profile_origem_id: string | null
+          role_origem: Database["public"]["Enums"]["user_role"] | null
         }
         ComputedFields: never
         Insert: {
@@ -9170,6 +9219,10 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
           user_id: string
+          acessos_origem?: Json | null
+          empresa_origem_id?: string | null
+          permission_profile_origem_id?: string | null
+          role_origem?: Database["public"]["Enums"]["user_role"] | null
         }
         Update: {
           ativo?: boolean
@@ -9192,6 +9245,10 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string
           user_id?: string
+          acessos_origem?: Json | null
+          empresa_origem_id?: string | null
+          permission_profile_origem_id?: string | null
+          role_origem?: Database["public"]["Enums"]["user_role"] | null
         }
         Relationships: [
           {
@@ -13064,6 +13121,59 @@ export type Database = {
       }
     }
     Functions: {
+      akuris_virar_espaco: {
+        Args: { p_espaco: string; p_plano_id: string; p_status_licenca: string }
+        Returns: undefined
+      }
+      consultoria_arquivar_espaco: { Args: { p_espaco: string }; Returns: undefined }
+      consultoria_carteira: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          aderencia_media: number | null
+          arquivado: boolean
+          creditos_gastos: number
+          empresa_id: string
+          incidentes_abertos: number
+          nome: string
+          riscos_altos: number
+          tarefas_atrasadas: number
+          ultima_atividade: string | null
+        }[]
+      }
+      consultoria_contexto: { Args: Record<PropertyKey, never>; Returns: Json }
+      consultoria_criar_espaco: {
+        Args: { p_jurisdicao: string; p_moeda: string; p_nome: string }
+        Returns: string
+      }
+      consultoria_definir_acesso: {
+        Args: {
+          p_espaco: string
+          p_permission_profile_id: string | null
+          p_role: Database["public"]["Enums"]["user_role"]
+          p_user: string
+        }
+        Returns: undefined
+      }
+      consultoria_exportar_espaco: { Args: { p_espaco: string }; Returns: Json }
+      consultoria_reativar_espaco: { Args: { p_espaco: string }; Returns: undefined }
+      consultoria_remover_acesso: {
+        Args: { p_espaco: string; p_user: string }
+        Returns: undefined
+      }
+      e_consultoria: { Args: { p_empresa: string }; Returns: boolean }
+      empresa_pagadora: { Args: { p_empresa: string }; Returns: string }
+      entrar_empresa: { Args: { p_empresa_id: string }; Returns: Json }
+      membros_do_espaco: { Args: { p_empresa: string }; Returns: string[] }
+      usuarios_da_empresa: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          foto_url: string
+          nome: string
+          role: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }[]
+      }
       aceitar_risco_sugerido: {
         Args: { p_descricao: string; p_id: string; p_nome: string }
         Returns: string

@@ -82,9 +82,12 @@ describe('função interna fecha a porta', () => {
     for (const fn of NOTIFICACOES_COM_DESTINATARIO) {
       const src = ler(fn);
       if (src === null) continue;
-      // Tem de resolver quem chama E comparar a empresa do destinatário.
+      // Tem de resolver quem chama E confirmar que o destinatário é da empresa:
+      // por comparação direta ou por `pessoaDaEmpresa` (_shared/destinatarios.ts),
+      // que também aceita a equipa da consultoria num espaço de cliente.
       const resolveChamador = /requireUserContext\s*\(/.test(src);
-      const comparaEmpresa = /empresa_id\s*!==\s*(ctx\.empresaId|empresa_id)/.test(src);
+      const comparaEmpresa = /empresa_id\s*!==\s*(ctx\.empresaId|empresa_id)/.test(src)
+        || /pessoaDaEmpresa\(\s*\w+\s*,\s*\w+\s*,\s*(ctx\.empresaId|empresa_id)\s*\)/.test(src);
       if (!resolveChamador || !comparaEmpresa) semVerificacao.push(fn);
     }
 

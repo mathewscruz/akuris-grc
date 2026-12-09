@@ -3,11 +3,14 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { logger, measurePerformance } from '@/lib/logger';
+import { ouvirOutrasAbas } from '@/lib/consultoria/troca-de-empresa';
 
 interface Profile {
   id: string;
   user_id: string;
   empresa_id: string | null;
+  /** Preenchido enquanto um consultor está dentro de um espaço de cliente: a sua consultoria. */
+  empresa_origem_id?: string | null;
   nome: string;
   email: string;
   role: 'super_admin' | 'admin' | 'user' | 'readonly';
@@ -608,6 +611,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMfaPendingFlag(false);
     if (isLocalDataPreview()) localStorage.removeItem(DEVELOPMENT_COMPANY_KEY);
   };
+
+  // Modo Consultoria: se outra aba trocou de cliente, esta recarrega antes de
+  // gravar alguma coisa na empresa errada.
+  useEffect(() => {
+    const atual = profile?.empresa_id;
+    if (!atual) return;
+    return ouvirOutrasAbas((empresaId) => {
+      if (empresaId !== atual) window.location.reload();
+    });
+  }, [profile?.empresa_id]);
 
   const value = {
     user,

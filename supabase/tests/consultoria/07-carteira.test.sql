@@ -128,3 +128,25 @@ SELECT pg_temp.como('d0000000-0000-4000-8000-0000000000a1');
 SELECT pg_temp.deve_falhar($$SELECT public.consultoria_exportar_espaco('c0000000-0000-4000-8000-000000000011')$$,
   'outra consultoria exporta um espaço de C');
 RESET ROLE;
+
+-- ── Contexto para o seletor de cliente ─────────────────────────────────────
+SELECT pg_temp.como('c0000000-0000-4000-8000-0000000000a1');
+SELECT pg_temp.verifica(
+  (SELECT (c->>'e_consultoria')::boolean AND (c->>'pode_gerir')::boolean AND NOT (c->>'em_espaco')::boolean
+          AND c->>'casa_nome' = 'Consultoria C'
+   FROM (SELECT public.consultoria_contexto() AS c) x),
+  'em casa: consultoria, pode gerir, fora de espaço');
+SELECT public.entrar_empresa((SELECT id FROM novo));
+SELECT pg_temp.verifica(
+  (SELECT (c->>'em_espaco')::boolean AND c->>'casa_nome' = 'Consultoria C' AND c->>'espaco_nome' = 'Cliente E3'
+          AND NOT (c->>'pode_gerir')::boolean
+   FROM (SELECT public.consultoria_contexto() AS c) x),
+  'dentro de um espaço: sabe a casa e o espaço; não gere de lá');
+SELECT public.entrar_empresa('c0000000-0000-4000-8000-000000000001');
+RESET ROLE;
+SELECT pg_temp.como('b0000000-0000-4000-8000-0000000000a1');
+SELECT pg_temp.verifica(
+  (SELECT NOT (c->>'e_consultoria')::boolean AND NOT (c->>'em_espaco')::boolean
+   FROM (SELECT public.consultoria_contexto() AS c) x),
+  'empresa B2B: nada de consultoria');
+RESET ROLE;

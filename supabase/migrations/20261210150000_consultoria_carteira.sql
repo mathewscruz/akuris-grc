@@ -352,16 +352,40 @@ BEGIN
 END;
 $function$;
 
+
+-- ── Contexto do utilizador (para o seletor de cliente e a faixa) ────────────
+-- De dentro de um espaço a RLS não deixa ler a linha da consultoria; esta função
+-- devolve só o necessário: nomes e ids da casa e do espaço atual.
+CREATE OR REPLACE FUNCTION public.consultoria_contexto()
+RETURNS jsonb
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT jsonb_build_object(
+    'casa_id', casa.id,
+    'casa_nome', casa.nome,
+    'e_consultoria', public.e_consultoria(casa.id),
+    'pode_gerir', p.empresa_origem_id IS NULL AND p.role IN ('admin', 'super_admin') AND public.e_consultoria(casa.id),
+    'em_espaco', p.empresa_origem_id IS NOT NULL,
+    'espaco_id', CASE WHEN p.empresa_origem_id IS NOT NULL THEN atual.id END,
+    'espaco_nome', CASE WHEN p.empresa_origem_id IS NOT NULL THEN atual.nome END)
+  FROM public.profiles p
+  JOIN public.empresas casa ON casa.id = coalesce(p.empresa_origem_id, p.empresa_id)
+  JOIN public.empresas atual ON atual.id = p.empresa_id
+  WHERE p.user_id = auth.uid() AND public.has_valid_mfa_session();
+$function$;
+
 REVOKE EXECUTE ON FUNCTION public.consultoria_exige_admin_em_casa(), public.consultoria_espaco_da_casa(uuid, uuid)
   FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.consultoria_criar_espaco(text, text, text),
   public.consultoria_definir_acesso(uuid, uuid, public.user_role, uuid), public.consultoria_remover_acesso(uuid, uuid),
   public.consultoria_arquivar_espaco(uuid), public.consultoria_reativar_espaco(uuid), public.consultoria_carteira(),
-  public.consultoria_exportar_espaco(uuid) FROM PUBLIC, anon;
+  public.consultoria_exportar_espaco(uuid), public.consultoria_contexto() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.consultoria_criar_espaco(text, text, text),
   public.consultoria_definir_acesso(uuid, uuid, public.user_role, uuid), public.consultoria_remover_acesso(uuid, uuid),
   public.consultoria_arquivar_espaco(uuid), public.consultoria_reativar_espaco(uuid), public.consultoria_carteira(),
-  public.consultoria_exportar_espaco(uuid) TO authenticated;
+  public.consultoria_exportar_espaco(uuid), public.consultoria_contexto() TO authenticated;
 
 DO $$
 BEGIN

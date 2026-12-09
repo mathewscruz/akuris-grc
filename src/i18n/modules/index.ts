@@ -71,6 +71,7 @@ import { sweepDenuncias } from "./sweep-denuncias";
 import { sweepRiscos } from "./sweep-riscos";
 import { sweepCore } from "./sweep-core";
 import { buscaGlobal } from "./busca-global";
+import { consultoria } from "./consultoria";
 import { jurisdicao } from "./jurisdicao";
 import { p3Breadcrumbs } from "./p3-breadcrumbs";
 import { p3Projetos } from "./p3-projetos";
@@ -203,6 +204,7 @@ const modules: Record<string, ModuleDict> = {
   sweepRiscos,
   sweepCore,
   buscaGlobal,
+  consultoria,
   jurisdicao,
   p3Breadcrumbs,
   p3Projetos,
