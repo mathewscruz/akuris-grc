@@ -206,3 +206,12 @@ describe('Relatórios governado pelo perfil', () => {
     expect(decidirAcesso({ ...base, permissao: undefined })).toBe(false);
   });
 });
+
+describe('plano Akuris Canal', () => {
+  const planoCanal = ['denuncia'];
+  it('admin vê o canal e as configurações, e nada mais', () => {
+    expect(decidirAcesso({ papel: 'admin', modulo: 'denuncia', acao: 'read', permissao: undefined, modulosDoPlano: planoCanal })).toBe(true);
+    expect(decidirAcesso({ papel: 'admin', modulo: 'configuracoes', acao: 'read', permissao: undefined, modulosDoPlano: planoCanal })).toBe(true);
+    expect(decidirAcesso({ papel: 'admin', modulo: 'riscos', acao: 'read', permissao: undefined, modulosDoPlano: planoCanal })).toBe(false);
+  });
+});
