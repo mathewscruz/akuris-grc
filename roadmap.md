@@ -4,7 +4,11 @@
 - [x] Configurar Portugal, via externa, proteção contra retaliação e nome curto
 - [x] Validar checklist e páginas públicas após a configuração
 - [x] Executar teste controlado de envio, protocolo, avisos no sino, resposta e acompanhamento
-- [ ] Pedro e Fernando confirmarem a abertura do caso no painel e o recebimento do e-mail — depende do acesso e da caixa de entrada deles
+- [x] Validação direta: só os dois gestores do comitê passam na regra de leitura do relato; ninguém de outra empresa; visitante anónimo sem acesso
+- [x] Validação direta: nova mensagem anónima pela consulta pública gravada e avisada no sino dos dois gestores
+- [x] Validação direta: e-mails "Nova denúncia" entregues aos dois gestores (estado "delivered" no serviço de envio; domínio remetente verificado)
+- [x] Validação direta: documento fictício enviado e guardado em área privada; código incorreto recusado
+- [ ] Abrir o painel do comitê com sessão iniciada e responder por lá — o agente não consegue iniciar sessão neste projeto (contas geridas no Supabase do cliente); os gestores ainda nunca entraram
 - [ ] Aplicar logótipo oficial quando o ficheiro for fornecido
 
 ## Due Diligence
