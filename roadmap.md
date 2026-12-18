@@ -1,4 +1,12 @@
-# Roadmap — Due Diligence
+# Roadmap
+
+## Canal de denúncias LEIRIDIESEL
+- [ ] Configurar Portugal, via externa, proteção contra retaliação e nome curto
+- [ ] Validar checklist e páginas públicas após a configuração
+- [ ] Executar teste controlado de envio, avisos, resposta e acompanhamento
+- [ ] Aplicar logótipo oficial quando o ficheiro for fornecido
+
+## Due Diligence
 - [x] Novo relatório PDF da avaliação do fornecedor
 - [x] Relatório executivo do fornecedor (capa, índice, recomendação, radar e matriz)
 - [x] Tela: comprovativos, lacunas, lacunas críticas e alerta de coerência; correção da nota por pergunta
