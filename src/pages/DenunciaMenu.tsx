@@ -29,9 +29,9 @@ export default function DenunciaMenu() {
         <p className="canal-eyebrow">{t('canalExperience.eyebrow')}</p>
         <h1>{t('canalExperience.headline')}</h1>
         <p className="canal-home-copy">{config.texto_apresentacao || t('canalExperience.introduction')}</p>
-        <div className="flex flex-wrap gap-3">
+        <div className="canal-home-actions">
           <Button asChild className="canal-cta"><Link to={`/${empresa.slug}/denuncia/registrar`}>{t('canalExperience.start')}<ArrowRight size={18} aria-hidden="true" /></Link></Button>
-          <Button asChild variant="outline" size="lg"><Link to={`/${empresa.slug}/denuncia/consulta`}>{t('canalExperience.follow')}<ArrowUpRight size={18} aria-hidden="true" /></Link></Button>
+          <Button asChild variant="outline" className="canal-cta"><Link to={`/${empresa.slug}/denuncia/consulta`}>{t('canalExperience.follow')}<ArrowUpRight size={18} aria-hidden="true" /></Link></Button>
         </div>
         <p className="canal-note">{t('canalExperience.noAccount')}</p>
       </div>
