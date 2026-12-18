@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Canal de denúncias LEIRIDIESEL
-- [ ] Configurar Portugal, via externa, proteção contra retaliação e nome curto
-- [ ] Validar checklist e páginas públicas após a configuração
-- [ ] Executar teste controlado de envio, avisos, resposta e acompanhamento
+- [x] Configurar Portugal, via externa, proteção contra retaliação e nome curto
+- [x] Validar checklist e páginas públicas após a configuração
+- [x] Executar teste controlado de envio, protocolo, avisos no sino, resposta e acompanhamento
+- [ ] Pedro e Fernando confirmarem a abertura do caso no painel e o recebimento do e-mail — depende do acesso e da caixa de entrada deles
 - [ ] Aplicar logótipo oficial quando o ficheiro for fornecido
 
 ## Due Diligence
