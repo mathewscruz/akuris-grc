@@ -197,15 +197,13 @@ export function DenunciaDialog({
 
       const updateData: any = {
         status: formData.status,
+        /* Atribuir é decisão de gestor: quem não decide devolve o que já lá
+           estava, e o servidor recusa qualquer troca. */
+        responsavel_id: capacidades.decidir ? formData.responsavel_id || null : denuncia.responsavel_id ?? null,
         parecer_final: formData.parecer_final,
         resultado: formData.resultado || null,
         medidas_adotadas: formData.medidas_adotadas || null,
       };
-
-      /* Atribuir é decisão de gestor: quem não decide nem envia o campo. */
-      if (capacidades.decidir) {
-        updateData.responsavel_id = formData.responsavel_id || null;
-      }
 
       /* O parecer ganha data quando ganha desfecho: é o carimbo que a
          auditoria procura, e antes não existia. */

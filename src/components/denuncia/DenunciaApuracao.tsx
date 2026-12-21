@@ -230,12 +230,14 @@ export function DenunciaApuracao({ denunciaId, status, onAtualizado }: Props) {
       toast.error(t('denunciasAdmin.papeis.semPermissao'));
       return;
     }
-    await supabase.from('denuncias_movimentacoes').insert({
+    /* O impedimento já saiu; a trilha tem de o dizer. Se falhar, avisa-se. */
+    const { error: erroTrilha } = await supabase.from('denuncias_movimentacoes').insert({
       denuncia_id: denunciaId,
       acao: 'impedimento_levantado',
       visibilidade: 'interna',
       usuario_id: user?.id ?? null,
     });
+    if (erroTrilha) toast.error(t('denunciasAdmin.apuracao.erroRegistar'));
     queryClient.invalidateQueries({ queryKey: ['denuncia-impedimentos', denunciaId] });
     queryClient.invalidateQueries({ queryKey: chave });
     toast.success(t('denunciasAdmin.papeis.impedimentoLevantado'));

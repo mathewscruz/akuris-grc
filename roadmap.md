@@ -11,6 +11,12 @@
 - [ ] Abrir o painel do comitê com sessão iniciada e responder por lá — o agente não consegue iniciar sessão neste projeto (contas geridas no Supabase do cliente); os gestores ainda nunca entraram
 - [ ] Aplicar logótipo oficial quando o ficheiro for fornecido
 
+## Canal de denúncias — papéis e etapas
+- [x] Regras no servidor por papel (gestor, investigador, consultoria gestora/leitora) e por etapa, testadas com 42 verificações
+- [x] Ficha, lista, comité e consultoria ajustados aos papéis
+- [ ] Publicar a nova versão do site
+- [ ] Depois de publicar: retirar no servidor a leitura direta da identidade do denunciante
+
 ## Due Diligence
 - [x] Novo relatório PDF da avaliação do fornecedor
 - [x] Relatório executivo do fornecedor (capa, índice, recomendação, radar e matriz)
