@@ -1,6 +1,34 @@
 export const denunciasAdmin = {
   pt: {
     denunciasAdmin: {
+      papeis: {
+        seuPapel: 'O seu papel neste relato:',
+        rotuloPapel: 'Papel',
+        papel: {
+          gestor: 'Gestor',
+          consultor: 'Consultoria gestora',
+          investigador: 'Investigador',
+          leitor: 'Consultoria leitora',
+        },
+        papelAjuda: {
+          gestor: 'Vê todos os relatos, atribui o responsável, conclui, arquiva e vê a identidade de quem denunciou.',
+          consultor: 'Trata os relatos deste cliente e decide o encerramento. A identidade de quem denunciou fica reservada aos gestores da empresa.',
+          investigador: 'Trata este relato porque lhe foi atribuído. Atribuir, concluir e arquivar cabem a um gestor.',
+          leitor: 'Pode ler o relato, sem alterar nada.',
+        },
+        soLeitura: 'Tem acesso de leitura a este relato. Não pode responder, anexar nem alterar.',
+        soGestorDecide: 'Concluir, arquivar e reabrir cabem a um gestor.',
+        soGestorConservacao: 'Só um gestor da empresa pode suspender ou retomar a conservação.',
+        identidadeRestrita: 'Identidade reservada.',
+        identidadeRestritaAjuda: 'O nome e o contacto de quem denunciou só são mostrados aos gestores do canal.',
+        levantarImpedimento: 'Levantar impedimento',
+        impedimentoLevantado: 'Impedimento levantado',
+        semPermissao: 'O seu papel neste relato não permite esta ação.',
+        ultimoGestor: 'O canal precisa de pelo menos um gestor. Nomeie outro gestor antes.',
+        papelAlterado: 'Papel atualizado',
+        erroPapel: 'Não foi possível alterar o papel',
+        comiteAjuda: 'O gestor vê todos os relatos, atribui, conclui e vê a identidade de quem denunciou. O investigador só vê os relatos que lhe forem atribuídos e não vê a identidade.',
+      },
       /* A via de resposta a quem denunciou — exigência da Diretiva (UE)
          2019/1937, e o recurso que o concorrente mais destaca. */
       conversa: {
@@ -100,6 +128,7 @@ export const denunciasAdmin = {
           ata_partilhada: 'Ata enviada ao denunciante',
           ata_confirmada: 'Ata confirmada pelo denunciante',
           impedimento_declarado: 'Impedimento declarado',
+          impedimento_levantado: 'Impedimento levantado',
           evidencia_anexada: 'Evidência anexada',
           evidencia_removida: 'Evidência removida',
           convertida_incidente: 'Convertida em incidente',
@@ -545,6 +574,34 @@ export const denunciasAdmin = {
   },
   en: {
     denunciasAdmin: {
+      papeis: {
+        seuPapel: 'Your role on this report:',
+        rotuloPapel: 'Role',
+        papel: {
+          gestor: 'Manager',
+          consultor: 'Managing consultant',
+          investigador: 'Investigator',
+          leitor: 'Read-only consultant',
+        },
+        papelAjuda: {
+          gestor: 'Sees every report, assigns the owner, closes, archives and sees the reporter’s identity.',
+          consultor: 'Handles this client’s reports and decides on closing. The reporter’s identity is reserved to the company’s managers.',
+          investigador: 'Handles this report because it was assigned to them. Assigning, closing and archiving are up to a manager.',
+          leitor: 'Can read the report without changing anything.',
+        },
+        soLeitura: 'You have read-only access to this report. You cannot reply, attach or change anything.',
+        soGestorDecide: 'Closing, archiving and reopening are up to a manager.',
+        soGestorConservacao: 'Only a company manager can suspend or resume retention.',
+        identidadeRestrita: 'Identity reserved.',
+        identidadeRestritaAjuda: 'The reporter’s name and contact are shown only to the channel managers.',
+        levantarImpedimento: 'Lift conflict',
+        impedimentoLevantado: 'Conflict of interest lifted',
+        semPermissao: 'Your role on this report does not allow this action.',
+        ultimoGestor: 'The channel needs at least one manager. Appoint another manager first.',
+        papelAlterado: 'Role updated',
+        erroPapel: 'Could not change the role',
+        comiteAjuda: 'A manager sees every report, assigns, closes and sees the reporter’s identity. An investigator only sees the reports assigned to them and does not see the identity.',
+      },
       conversa: {
         explicacao: 'The reporter reads these messages through the protocol lookup, without identifying themselves.',
         vazio: 'No messages yet.',
@@ -635,6 +692,7 @@ export const denunciasAdmin = {
           ata_partilhada: 'Minutes sent to the reporter',
           ata_confirmada: 'Minutes confirmed by the reporter',
           impedimento_declarado: 'Conflict of interest declared',
+          impedimento_levantado: 'Conflict of interest lifted',
           evidencia_anexada: 'Evidence attached',
           evidencia_removida: 'Evidence removed',
           convertida_incidente: 'Turned into an incident',

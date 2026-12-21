@@ -20,6 +20,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatDateTime } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
@@ -41,6 +42,7 @@ interface Props {
 
 export function DenunciaConversa({ denunciaId, empresaId }: Props) {
   const { t } = useLanguage();
+  const capacidades = useCapacidadesDoCaso(denunciaId);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [texto, setTexto] = useState('');
@@ -68,13 +70,15 @@ export function DenunciaConversa({ denunciaId, empresaId }: Props) {
     [mensagens],
   );
   useEffect(() => {
-    if (porLer.length === 0) return;
+    /* Só quem trata marca como lida: quem apenas lê não tira o caso da fila
+       «por responder» de quem tem de responder. */
+    if (porLer.length === 0 || !capacidades.tratar) return;
     supabase
       .from('denuncias_mensagens')
       .update({ lida_em: new Date().toISOString() })
       .in('id', porLer)
       .then(() => queryClient.invalidateQueries({ queryKey: ['denuncia-mensagens', denunciaId] }));
-  }, [porLer, denunciaId, queryClient]);
+  }, [porLer, denunciaId, queryClient, capacidades.tratar]);
 
   useEffect(() => {
     fim.current?.scrollIntoView({ block: 'nearest' });
@@ -151,18 +155,24 @@ export function DenunciaConversa({ denunciaId, empresaId }: Props) {
         <div ref={fim} />
       </div>
 
-      <Textarea
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        rows={3}
-        maxLength={5000}
-        placeholder={t('denunciasAdmin.conversa.placeholder')}
-      />
-      <div className="flex justify-end">
-        <Button size="sm" onClick={enviar} disabled={enviando || !texto.trim()}>
-          {t('denunciasAdmin.conversa.enviar')}
-        </Button>
-      </div>
+      {capacidades.tratar ? (
+        <>
+          <Textarea
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            rows={3}
+            maxLength={5000}
+            placeholder={t('denunciasAdmin.conversa.placeholder')}
+          />
+          <div className="flex justify-end">
+            <Button size="sm" onClick={enviar} disabled={enviando || !texto.trim()}>
+              {t('denunciasAdmin.conversa.enviar')}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <p className="text-micro text-muted-foreground">{t('denunciasAdmin.papeis.soLeitura')}</p>
+      )}
     </div>
   );
 }

@@ -702,7 +702,7 @@ async function fetchDocumentosData(empresaId: string) {
 }
 
 async function fetchDenunciasData(empresaId: string) {
-  const { data: denunciasTodas } = await readAllPages((from, to) => supabase.from('denuncias').select('*').eq('empresa_id', empresaId).order('id').range(from, to));
+  const { data: denunciasTodas } = await readAllPages((from, to) => supabase.from('denuncias').select('id, protocolo, titulo, gravidade, status, anonima, created_at, updated_at, data_conclusao').eq('empresa_id', empresaId).order('id').range(from, to));
   const denuncias = noPeriodo(denunciasTodas || []);
   const d = denuncias || [];
   const abertas = d.filter((x: any) => ['nova', 'em_analise', 'em_investigacao'].includes(x.status)).length;

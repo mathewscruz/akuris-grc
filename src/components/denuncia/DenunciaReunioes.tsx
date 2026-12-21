@@ -25,6 +25,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { IconCalendarClock, IconCheck, IconLock } from '@/components/icons';
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatDateTime } from '@/lib/date-utils';
 import { toast } from '@/lib/toast';
@@ -64,6 +65,7 @@ const TOM_DO_ESTADO: Record<string, { tone: 'warning' | 'info' | 'success' | 'ne
 
 export function DenunciaReunioes({ denunciaId, empresaId, status, onAtualizado }: Props) {
   const { t } = useLanguage();
+  const capacidades = useCapacidadesDoCaso(denunciaId, status);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [rascunho, setRascunho] = useState<Record<string, Partial<Reuniao>>>({});
@@ -170,10 +172,12 @@ export function DenunciaReunioes({ denunciaId, empresaId, status, onAtualizado }
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">{t('denunciasAdmin.reuniao.explicacao')}</p>
-        <Button variant="outline" size="sm" onClick={propor} disabled={guardando}>
-          <IconCalendarClock className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
-          {t('denunciasAdmin.reuniao.propor')}
-        </Button>
+        {capacidades.tratar && (
+          <Button variant="outline" size="sm" onClick={propor} disabled={guardando}>
+            <IconCalendarClock className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+            {t('denunciasAdmin.reuniao.propor')}
+          </Button>
+        )}
       </div>
 
       {reunioes.length === 0 ? (
@@ -183,8 +187,8 @@ export function DenunciaReunioes({ denunciaId, empresaId, status, onAtualizado }
         </div>
       ) : (
         reunioes.map((r) => {
-          const podeAgendar = ['solicitada', 'agendada'].includes(r.estado);
-          const podeRegistar = r.estado === 'agendada' || r.estado === 'realizada';
+          const podeAgendar = capacidades.tratar && ['solicitada', 'agendada'].includes(r.estado);
+          const podeRegistar = capacidades.tratar && (r.estado === 'agendada' || r.estado === 'realizada');
           return (
             <div key={r.id} className="space-y-4 rounded-lg border border-border bg-card p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">

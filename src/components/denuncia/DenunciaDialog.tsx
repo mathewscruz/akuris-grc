@@ -55,6 +55,9 @@ import { DenunciaConverter } from './DenunciaConverter';
 import { DenunciaConservacao } from './DenunciaConservacao';
 import { encerrada as jaEncerrada, ESTADOS_ENCERRADOS } from '@/lib/prazo-da-denuncia';
 import { avisarDenunciante } from '@/lib/avisar-denunciante';
+import { useQuery } from '@tanstack/react-query';
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
+import { etapasPermitidas } from '@/lib/canal-capacidades';
 
 interface DenunciaDialogProps {
   denuncia: any;
@@ -82,6 +85,30 @@ export function DenunciaDialog({
   const { t } = useLanguage();
   const statusOptions = getStatusOptions(t);
   const [comite, setComite] = useState<{ user_id: string; nome: string; papel: string }[]>([]);
+  /*
+    O que esta pessoa pode fazer neste relato vem do servidor. A chave leva a
+    etapa e o responsável: mudar qualquer um muda o que se pode fazer.
+  */
+  const capacidades = useCapacidadesDoCaso(
+    denuncia.id,
+    `${denuncia.status}:${denuncia.responsavel_id ?? ''}`,
+  );
+  const nivelDoRelato: string =
+    denuncia.nivel_identificacao ?? (denuncia.anonima ? 'anonima' : 'identificada');
+  /* A identidade só é pedida por quem a pode ver, e só quando existe. */
+  const { data: identidade } = useQuery({
+    queryKey: ['denuncia-identidade', denuncia.id],
+    enabled: open && capacidades.identidade && nivelDoRelato !== 'anonima',
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase.rpc as any)('identidade_do_denunciante', {
+        p_denuncia_id: denuncia.id,
+      });
+      if (error) throw error;
+      return (data ?? null) as { nome?: string | null; email?: string | null; telefone?: string | null; ip?: string | null } | null;
+    },
+  });
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
   const { notify } = useIntegrationNotify();
@@ -133,29 +160,21 @@ export function DenunciaDialog({
         e passava a ver, por ter sido nomeado responsável a partir de uma
         lista onde nunca devia ter aparecido.
       */
-      if (empresaId) {
-        const { data: membros } = await supabase
-          .from('denuncias_comite')
-          .select('user_id, papel')
-          .eq('empresa_id', empresaId);
-
-        if (membros?.length) {
-          const { data: perfis } = await supabase
-            .from('profiles')
-            .select('user_id, nome')
-            .in('user_id', membros.map((m) => m.user_id));
-
-          setComite(
-            membros.map((m) => ({
-              user_id: m.user_id,
-              papel: m.papel,
-              nome: perfis?.find((p) => p.user_id === m.user_id)?.nome ?? '',
-            })),
-          );
-        } else {
-          setComite([]);
-        }
-      }
+      /*
+        A empresa é a do RELATO, não a de quem está em sessão: uma consultoria
+        a tratar o canal de um cliente tem de ver o comité do cliente.
+      */
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: membros } = await (supabase.rpc as any)('membros_do_canal', {
+        p_empresa_id: denuncia.empresa_id,
+      });
+      type MembroDoCanal = { user_id: string; nome: string | null; papel: string; origem: string };
+      setComite(
+        ((membros ?? []) as MembroDoCanal[])
+          /* Quem só lê não pode ficar responsável. */
+          .filter((m) => m.origem === 'comite' || m.papel === 'gestor')
+          .map((m) => ({ user_id: m.user_id, papel: m.papel, nome: m.nome ?? '' })),
+      );
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
     }
@@ -178,11 +197,15 @@ export function DenunciaDialog({
 
       const updateData: any = {
         status: formData.status,
-        responsavel_id: formData.responsavel_id || null,
         parecer_final: formData.parecer_final,
         resultado: formData.resultado || null,
         medidas_adotadas: formData.medidas_adotadas || null,
       };
+
+      /* Atribuir é decisão de gestor: quem não decide nem envia o campo. */
+      if (capacidades.decidir) {
+        updateData.responsavel_id = formData.responsavel_id || null;
+      }
 
       /* O parecer ganha data quando ganha desfecho: é o carimbo que a
          auditoria procura, e antes não existia. */
@@ -276,9 +299,10 @@ export function DenunciaDialog({
       onOpenChange(false);
     } catch (error) {
       console.error('Erro ao salvar:', error);
+      const negado = (error as { code?: string })?.code === '42501';
       toast({
         title: t('denunciasAdmin.dialog.errorUpdate'),
-        description: t('denunciasAdmin.dialog.errorUpdate'),
+        description: negado ? t('denunciasAdmin.papeis.semPermissao') : t('denunciasAdmin.dialog.errorUpdate'),
         variant: "destructive"
       });
     } finally {
@@ -306,7 +330,8 @@ export function DenunciaDialog({
     critico: t('denunciasAdmin.dialog.gravidadeCritica'),
   };
 
-  const nivel: string = denuncia.nivel_identificacao ?? (denuncia.anonima ? 'anonima' : 'identificada');
+  const nivel: string = nivelDoRelato;
+  const etapas = etapasPermitidas(capacidades, formData.status, statusOptions.map((s) => s.value));
   const responsavelNome = comite.find((c) => c.user_id === denuncia.responsavel_id)?.nome;
 
   return (
@@ -373,6 +398,21 @@ export function DenunciaDialog({
             </div>
           ))}
         </dl>
+
+        {/* Com que papel se está neste relato — e, por isso, o que se pode fazer. */}
+        {capacidades.papel && (
+          <p className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-xs leading-relaxed text-muted-foreground">
+            <IconPerson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.5} />
+            <span>
+              <span className="font-semibold text-foreground">
+                {t('denunciasAdmin.papeis.seuPapel')} {t(`denunciasAdmin.papeis.papel.${capacidades.papel}`)}.{' '}
+              </span>
+              {capacidades.tratar
+                ? t(`denunciasAdmin.papeis.papelAjuda.${capacidades.papel}`)
+                : t('denunciasAdmin.papeis.soLeitura')}
+            </span>
+          </p>
+        )}
 
         {/* Quem pediu reserva de identidade pediu-a por escrito. Diz-se aqui. */}
         {nivel === 'confidencial' && (
@@ -462,35 +502,47 @@ export function DenunciaDialog({
                     </p>
                   </div>
 
-                  {nivel !== 'anonima' && (
+                  {nivel !== 'anonima' && !capacidades.identidade && !capacidades.carregando && (
+                    <p className="flex items-start gap-2 rounded-md border border-border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
+                      <IconLock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                      <span>
+                        <span className="font-semibold text-foreground">
+                          {t('denunciasAdmin.papeis.identidadeRestrita')}{' '}
+                        </span>
+                        {t('denunciasAdmin.papeis.identidadeRestritaAjuda')}
+                      </span>
+                    </p>
+                  )}
+
+                  {nivel !== 'anonima' && capacidades.identidade && (
                     <>
-                      {denuncia.nome_denunciante && (
+                      {identidade?.nome && (
                         <div className="space-y-2">
                           <Label className="text-xs text-muted-foreground">{t('denunciasAdmin.dialog.labelNome')}</Label>
                           <div className="flex items-center gap-2 text-sm">
                             <IconPerson className="h-4 w-4" />
-                            {denuncia.nome_denunciante}
+                            {identidade.nome}
                           </div>
                         </div>
                       )}
 
-                      {denuncia.email_denunciante && (
+                      {identidade?.email && (
                         <div className="space-y-2">
                           <Label className="text-xs text-muted-foreground">{t('denunciasAdmin.dialog.labelEmail')}</Label>
                           <div className="flex items-center gap-2 text-sm">
                             <IconMail className="h-4 w-4" />
-                            {denuncia.email_denunciante}
+                            {identidade.email}
                           </div>
                         </div>
                       )}
-                    </>
-                  )}
 
-                  {denuncia.ip_origem && (
-                    <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">{t('denunciasAdmin.dialog.labelIp')}</Label>
-                      <div className="font-mono text-sm">{denuncia.ip_origem}</div>
-                    </div>
+                      {identidade?.ip && (
+                        <div className="space-y-2">
+                          <Label className="text-xs text-muted-foreground">{t('denunciasAdmin.dialog.labelIp')}</Label>
+                          <div className="font-mono text-sm">{identidade.ip}</div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </CardContent>
               </Card>
@@ -537,18 +589,22 @@ export function DenunciaDialog({
                 <Select
                   value={formData.status}
                   onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
+                  disabled={!capacidades.tratar}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="status">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {statusOptions.map((option) => (
+                    {statusOptions.filter((option) => etapas.includes(option.value)).map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {capacidades.tratar && !capacidades.decidir && (
+                  <p className="text-micro text-muted-foreground">{t('denunciasAdmin.papeis.soGestorDecide')}</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -556,8 +612,9 @@ export function DenunciaDialog({
                 <Select
                   value={formData.responsavel_id}
                   onValueChange={(value) => setFormData(prev => ({ ...prev, responsavel_id: value }))}
+                  disabled={!capacidades.decidir}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="responsavel">
                     <SelectValue placeholder={t('denunciasAdmin.dialog.placeholderResponsavel')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -592,6 +649,7 @@ export function DenunciaDialog({
                     onValueChange={(v) =>
                       setFormData({ ...formData, resultado: v === 'sem_resultado' ? '' : v })
                     }
+                    disabled={!capacidades.tratar}
                   >
                     <SelectTrigger id="resultado">
                       <SelectValue placeholder={t('denunciasAdmin.dialog.placeholderResultado')} />
@@ -612,6 +670,7 @@ export function DenunciaDialog({
                     value={formData.medidas_adotadas || ''}
                     onChange={(e) => setFormData({ ...formData, medidas_adotadas: e.target.value })}
                     placeholder={t('denunciasAdmin.dialog.placeholderMedidas')}
+                    readOnly={!capacidades.tratar}
                   />
                 </div>
               </div>
@@ -623,6 +682,7 @@ export function DenunciaDialog({
                 onChange={(e) => setFormData(prev => ({ ...prev, parecer_final: e.target.value }))}
                 placeholder={t('denunciasAdmin.dialog.placeholderParecerFinal')}
                 rows={4}
+                readOnly={!capacidades.tratar}
               />
               <p className="flex items-start gap-1.5 text-micro text-muted-foreground">
                 <IconLock className="mt-0.5 h-3 w-3 shrink-0" strokeWidth={1.5} />
@@ -650,12 +710,14 @@ export function DenunciaDialog({
                 porque é dele que decorre: converte-se o que ficou provado. */}
             <DenunciaConverter denuncia={denuncia} onAtualizado={onDenunciaAtualizada} />
 
-            <div className="flex justify-end">
-              <Button onClick={handleSalvar} disabled={saving}>
-                <IconSave className="w-4 h-4 mr-2" />
-                {saving ? t('denunciasAdmin.dialog.saving') : t('denunciasAdmin.dialog.saveChanges')}
-              </Button>
-            </div>
+            {capacidades.tratar && (
+              <div className="flex justify-end">
+                <Button onClick={handleSalvar} disabled={saving}>
+                  <IconSave className="w-4 h-4 mr-2" />
+                  {saving ? t('denunciasAdmin.dialog.saving') : t('denunciasAdmin.dialog.saveChanges')}
+                </Button>
+              </div>
+            )}
           </TabsContent>
 
           {/* Tab Apuração — a trilha com autor, e o sítio onde se opina. */}

@@ -13092,6 +13092,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      anexo_do_canal_permitido: {
+        Args: { p_escrita: boolean; p_nome: string }
+        Returns: boolean
+      }
       apply_default_permissions_for_user: {
         Args: { user_id_param: string }
         Returns: undefined
@@ -13144,6 +13148,7 @@ export type Database = {
         Args: { assessment_link_token: string }
         Returns: boolean
       }
+      capacidades_no_caso: { Args: { p_denuncia_id: string }; Returns: Json }
       categoria_biblioteca_nome: {
         Args: { _categoria: string }
         Returns: string
@@ -13485,6 +13490,10 @@ export type Database = {
         Args: { p_denuncia_id: string }
         Returns: Json
       }
+      destinatarios_do_caso: {
+        Args: { p_denuncia_id: string }
+        Returns: string[]
+      }
       documento_pertence_empresa: {
         Args: { documento_id: string }
         Returns: boolean
@@ -13493,6 +13502,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      e_gestor_do_caso: { Args: { p_denuncia_id: string }; Returns: boolean }
       eficacia_dos_controles: {
         Args: { p_empresa_id: string }
         Returns: {
@@ -13734,6 +13744,10 @@ export type Database = {
       has_valid_mfa_session:
         | { Args: Record<PropertyKey, never>; Returns: boolean }
         | { Args: { _user_id: string }; Returns: boolean }
+      identidade_do_denunciante: {
+        Args: { p_denuncia_id: string }
+        Returns: Json
+      }
       importar_riscos_biblioteca: {
         Args: { codigos: string[]; mapear_controlos?: boolean }
         Returns: Json
@@ -13893,6 +13907,15 @@ export type Database = {
         Returns: number
       }
       matriz_pertence_empresa: { Args: { matriz_id: string }; Returns: boolean }
+      membros_do_canal: {
+        Args: { p_empresa_id: string }
+        Returns: {
+          nome: string
+          origem: string
+          papel: string
+          user_id: string
+        }[]
+      }
       modulos_da_empresa: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -13912,9 +13935,22 @@ export type Database = {
         Args: { p_empresa_id: string }
         Returns: Json
       }
+      papel_no_caso: { Args: { p_denuncia_id: string }; Returns: string }
+      papel_no_caso_de: {
+        Args: { p_denuncia_id: string; p_user_id: string }
+        Returns: string
+      }
       podar_notificacoes_lidas: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      pode_decidir_denuncia: {
+        Args: { p_denuncia_id: string }
+        Returns: boolean
+      }
+      pode_tratar_denuncia: {
+        Args: { p_denuncia_id: string }
+        Returns: boolean
       }
       pode_ver_denuncia: { Args: { p_denuncia_id: string }; Returns: boolean }
       politica_privacidade_padrao: {

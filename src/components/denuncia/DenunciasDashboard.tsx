@@ -2,6 +2,7 @@ import { toast as sonnerToast } from '@/lib/toast';
 import { matchesSearch as matchesText } from '@/lib/search-utils';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { IconView, IconSuccess, IconWarning, IconTime, IconCalendar, IconShield, IconUserCheck } from '@/components/icons';
+import { COLUNAS_DO_RELATO } from '@/lib/canal-capacidades';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmpresaId } from '@/hooks/useEmpresaId';
 import { Badge } from '@/components/ui/badge';
@@ -27,8 +28,6 @@ interface Denuncia {
   gravidade: string;
   anonima: boolean;
   nivel_identificacao?: string | null;
-  nome_denunciante?: string;
-  email_denunciante?: string;
   created_at: string;
   responsavel_id?: string | null;
   prazo_retorno?: string | null;
@@ -133,18 +132,18 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
     const sequence = ++loadSequence.current;
     setLoading(true); setLoadError(false);
     try {
-      const { data, error } = await supabase
+      const { data: dados, error } = await supabase
         .from('denuncias')
-        .select(`
-          *,
-          categoria:denuncias_categorias(nome, cor)
-        `)
+        /* Colunas nomeadas: a identidade de quem denunciou não viaja na lista. */
+        .select(`${COLUNAS_DO_RELATO}, categoria:denuncias_categorias(nome, cor)`)
         .eq('empresa_id', empresaId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       if (sequence !== loadSequence.current) return;
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = (dados ?? []) as any[];
       setDenuncias(data || []);
       setSelectedDenuncia((atual) =>
         atual ? ((data ?? []).find((d) => d.id === atual.id) ?? atual) : atual,
@@ -232,7 +231,7 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
   // Filtrar e ordenar denúncias
   const filteredAndSortedDenuncias = useMemo(() => {
     const filtered = denuncias.filter(denuncia => {
-      const matchesSearch = matchesText(searchTerm, denuncia.protocolo, denuncia.titulo, denuncia.descricao, denuncia.nome_denunciante);
+      const matchesSearch = matchesText(searchTerm, denuncia.protocolo, denuncia.titulo, denuncia.descricao);
       
       const matchesStatus = statusFilter === 'todos' || denuncia.status === statusFilter;
       // Normaliza antes de comparar: registos antigos podem ainda trazer a
@@ -354,9 +353,7 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
       /* Não existe campo `denunciante`: ordenar por `key` comparava
          `undefined` com `undefined` e o cabeçalho era um botão morto. */
       sortAccessor: (d: Denuncia) =>
-        (d.nivel_identificacao ?? (d.anonima ? 'anonima' : 'identificada')) === 'anonima'
-          ? ''
-          : (d.nome_denunciante ?? ''),
+        d.nivel_identificacao ?? (d.anonima ? 'anonima' : 'identificada'),
       render: (_: any, denuncia: Denuncia) => {
         const nivel = denuncia.nivel_identificacao ?? (denuncia.anonima ? 'anonima' : 'identificada');
         if (nivel === 'anonima') {
@@ -364,18 +361,8 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
         }
         /* Quem pediu reserva de identidade tem de o ver dito na lista, senão
            o nome circula como se ninguém tivesse pedido nada. */
-        return (
-          <span className="flex flex-col">
-            <span className="text-sm">
-              {denuncia.nome_denunciante || t('denunciasAdmin.dashboard.notInformed')}
-            </span>
-            {nivel === 'confidencial' && (
-              <span className="text-micro text-muted-foreground">
-                {t('denunciasAdmin.dashboard.confidencialBadge')}
-              </span>
-            )}
-          </span>
-        );
+        /* O nome não aparece na lista: quem o pode ver, vê-o dentro do relato. */
+        return <Badge variant="secondary">{t(`denunciasAdmin.dialog.nivel.${nivel}`)}</Badge>;
       }
     },
     {

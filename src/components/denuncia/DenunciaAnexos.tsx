@@ -21,6 +21,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { IconDownload, IconFile, IconUpload, IconDelete, IconLock } from '@/components/icons';
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatDateTime } from '@/lib/date-utils';
 import { toast } from '@/lib/toast';
@@ -55,6 +56,7 @@ function formatarTamanho(bytes: number | null): string {
 
 export function DenunciaAnexos({ denunciaId, empresaId, status, onAtualizado }: Props) {
   const { t } = useLanguage();
+  const capacidades = useCapacidadesDoCaso(denunciaId, status);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const entrada = useRef<HTMLInputElement>(null);
@@ -233,7 +235,7 @@ export function DenunciaAnexos({ denunciaId, empresaId, status, onAtualizado }: 
           <Button variant="ghost" size="sm" onClick={() => descarregar(anexo)}>
             <IconDownload className="h-4 w-4" strokeWidth={1.5} />
           </Button>
-          {podeRemover && (
+          {podeRemover && capacidades.tratar && (
             <Button variant="ghost" size="sm" onClick={() => remover(anexo)}>
               <IconDelete className="h-4 w-4" strokeWidth={1.5} />
             </Button>
@@ -266,15 +268,17 @@ export function DenunciaAnexos({ denunciaId, empresaId, status, onAtualizado }: 
           <p className="text-micro font-semibold uppercase tracking-wide text-muted-foreground">
             {t('denunciasAdmin.anexos.daApuracao')}
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={enviando}
-            onClick={() => entrada.current?.click()}
-          >
-            <IconUpload className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
-            {enviando ? t('denunciasAdmin.anexos.enviando') : t('denunciasAdmin.anexos.juntar')}
-          </Button>
+          {capacidades.tratar && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={enviando}
+              onClick={() => entrada.current?.click()}
+            >
+              <IconUpload className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+              {enviando ? t('denunciasAdmin.anexos.enviando') : t('denunciasAdmin.anexos.juntar')}
+            </Button>
+          )}
           <input
             ref={entrada}
             type="file"

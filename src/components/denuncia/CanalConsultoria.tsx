@@ -27,6 +27,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { IconDelete, IconAdd, IconLock } from '@/components/icons';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatDateOnly } from '@/lib/date-utils';
@@ -48,6 +49,7 @@ export function CanalConsultoria() {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [papel, setPapel] = useState<'gestor' | 'leitor'>('gestor');
 
   const chave = ['denuncia-consultoria', empresaId];
 
@@ -97,7 +99,7 @@ export function CanalConsultoria() {
       const { error } = await supabase.from('denuncias_consultoria').insert({
         empresa_id: empresaId,
         user_id: perfil.user_id,
-        papel: 'gestor',
+        papel,
         concedido_por: user?.id ?? null,
       });
       if (error) throw error;
@@ -110,6 +112,13 @@ export function CanalConsultoria() {
     } finally {
       setOcupado(false);
     }
+  };
+
+  const mudarPapel = async (id: string, novo: string) => {
+    const { error } = await supabase.from('denuncias_consultoria').update({ papel: novo }).eq('id', id);
+    if (error) return toast.error(t('denunciasAdmin.papeis.erroPapel'));
+    queryClient.invalidateQueries({ queryKey: chave });
+    toast.success(t('denunciasAdmin.papeis.papelAlterado'));
   };
 
   const revogar = async (id: string) => {
@@ -147,6 +156,15 @@ export function CanalConsultoria() {
                     {t('denunciasAdmin.consultoria.desde', { data: formatDateOnly(a.created_at) })}
                   </span>
                 </span>
+                <Select value={a.papel} onValueChange={(v) => mudarPapel(a.id, v)}>
+                  <SelectTrigger className="h-8 w-[11rem]" aria-label={`${t('denunciasAdmin.papeis.rotuloPapel')} ${a.nome || a.email || ''}`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="gestor">{t('denunciasAdmin.papeis.papel.consultor')}</SelectItem>
+                    <SelectItem value="leitor">{t('denunciasAdmin.papeis.papel.leitor')}</SelectItem>
+                  </SelectContent>
+                </Select>
                 <Button variant="ghost" size="sm" onClick={() => revogar(a.id)}>
                   <IconDelete className="h-4 w-4" strokeWidth={1.5} />
                 </Button>
@@ -168,6 +186,15 @@ export function CanalConsultoria() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="pessoa@consultoria.com"
             />
+            <Select value={papel} onValueChange={(v) => setPapel(v as 'gestor' | 'leitor')}>
+              <SelectTrigger className="w-[11rem]" aria-label={t('denunciasAdmin.papeis.rotuloPapel')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="gestor">{t('denunciasAdmin.papeis.papel.consultor')}</SelectItem>
+                <SelectItem value="leitor">{t('denunciasAdmin.papeis.papel.leitor')}</SelectItem>
+              </SelectContent>
+            </Select>
             <Button onClick={conceder} disabled={ocupado || !email.trim()}>
               <IconAdd className="mr-1.5 h-4 w-4" strokeWidth={1.5} />
               {t('denunciasAdmin.consultoria.conceder')}

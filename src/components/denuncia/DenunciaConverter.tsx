@@ -21,6 +21,7 @@
  * O que segue para o outro módulo é o TÍTULO e o protocolo, nunca a descrição:
  * o relato pode identificar quem denunciou, e do outro lado a plateia é outra.
  */
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -76,8 +77,11 @@ export function DenunciaConverter({ denuncia, onAtualizado }: Props) {
   const navigate = useNavigate();
   const [ocupado, setOcupado] = useState<Destino | null>(null);
 
+  const capacidades = useCapacidadesDoCaso(denuncia.id);
   const disponiveis = DESTINOS.filter((d) => canAccess(d.modulo));
   if (disponiveis.length === 0) return null;
+  /* Quem só lê vê o que já foi gerado, mas não gera nada de novo. */
+  if (!capacidades.tratar && !disponiveis.some((d) => denuncia[d.coluna])) return null;
 
   const converter = async (alvo: (typeof DESTINOS)[number]) => {
     setOcupado(alvo.destino);
@@ -193,7 +197,7 @@ export function DenunciaConverter({ denuncia, onAtualizado }: Props) {
               key={alvo.destino}
               variant="outline"
               size="sm"
-              disabled={ocupado !== null}
+              disabled={ocupado !== null || !capacidades.tratar}
               onClick={() => converter(alvo)}
             >
               <Icone className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />

@@ -22,6 +22,7 @@ import { formatDateOnly, parseDataLocal } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { avisarDenunciante } from '@/lib/avisar-denunciante';
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
 import { encerrada as jaEncerrada } from '@/lib/prazo-da-denuncia';
 
 interface Props {
@@ -46,6 +47,7 @@ function diasAte(data: string | null): number | null {
 }
 
 export function DenunciaRelogio({ denuncia, onAtualizado }: Props) {
+  const capacidades = useCapacidadesDoCaso(denuncia.id, denuncia.status);
   const { t } = useLanguage();
   const { user } = useAuth();
   const [salvando, setSalvando] = useState(false);
@@ -142,15 +144,17 @@ export function DenunciaRelogio({ denuncia, onAtualizado }: Props) {
                   data: denuncia.prazo_acusacao ? formatDateOnly(denuncia.prazo_acusacao) : '—',
                 })}
               </p>
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-2 h-7"
-                onClick={acusarRecebimento}
-                disabled={salvando}
-              >
-                {t('denunciasAdmin.relogio.acusar')}
-              </Button>
+              {capacidades.tratar && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-2 h-7"
+                  onClick={acusarRecebimento}
+                  disabled={salvando}
+                >
+                  {t('denunciasAdmin.relogio.acusar')}
+                </Button>
+              )}
             </>
           )}
         </div>

@@ -71,6 +71,7 @@ export function CanalMarcaEComite() {
   const exigeCincoAnos = jurisdicao === 'PT_EU';
   const [salvando, setSalvando] = useState(false);
   const [novoMembro, setNovoMembro] = useState('');
+  const [novoPapel, setNovoPapel] = useState<'gestor' | 'investigador'>('gestor');
 
   const { data: empresa } = useQuery({
     queryKey: ['empresa-slug', empresaId],
@@ -185,16 +186,32 @@ export function CanalMarcaEComite() {
     if (!novoMembro || !empresaId) return;
     const { error } = await supabase
       .from('denuncias_comite')
-      .insert({ empresa_id: empresaId, user_id: novoMembro, papel: 'gestor' });
+      .insert({ empresa_id: empresaId, user_id: novoMembro, papel: novoPapel });
     if (error) return toast.error(t('denunciasAdmin.marca.erroComite'));
     setNovoMembro('');
     queryClient.invalidateQueries({ queryKey: ['denuncia-comite', empresaId] });
     queryClient.invalidateQueries({ queryKey: ['denuncia-candidatos', empresaId] });
   };
 
+  /* O servidor recusa tirar o último gestor: um canal sem gestor é um canal
+     onde ninguém atribui nem conclui. */
+  const erroDoComite = (error: { code?: string }) =>
+    toast.error(t(error.code === '23514' ? 'denunciasAdmin.papeis.ultimoGestor' : 'denunciasAdmin.marca.erroComite'));
+
+  const mudarPapel = async (id: string, papel: string) => {
+    const { error } = await supabase
+      .from('denuncias_comite')
+      .update({ papel })
+      .eq('id', id)
+      .eq('empresa_id', empresaId!);
+    if (error) return erroDoComite(error);
+    queryClient.invalidateQueries({ queryKey: ['denuncia-comite', empresaId] });
+    toast.success(t('denunciasAdmin.papeis.papelAlterado'));
+  };
+
   const removerMembro = async (id: string) => {
     const { error } = await supabase.from('denuncias_comite').delete().eq('id', id).eq('empresa_id', empresaId!);
-    if (error) return toast.error(t('denunciasAdmin.marca.erroComite'));
+    if (error) return erroDoComite(error);
     queryClient.invalidateQueries({ queryKey: ['denuncia-comite', empresaId] });
     queryClient.invalidateQueries({ queryKey: ['denuncia-candidatos', empresaId] });
   };
@@ -385,6 +402,15 @@ export function CanalMarcaEComite() {
                     <span className="block truncate text-sm text-foreground">{m.nome ?? m.user_id}</span>
                     <span className="block truncate text-micro text-muted-foreground">{m.email ?? ''}</span>
                   </span>
+                  <Select value={m.papel} onValueChange={(v) => mudarPapel(m.id, v)}>
+                    <SelectTrigger className="h-8 w-[11rem]" aria-label={`${t('denunciasAdmin.papeis.rotuloPapel')} ${m.nome ?? ''}`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="gestor">{t('denunciasAdmin.papeis.papel.gestor')}</SelectItem>
+                      <SelectItem value="investigador">{t('denunciasAdmin.papeis.papel.investigador')}</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <Button variant="ghost" size="sm" aria-label={`${t('common.delete')} ${m.nome ?? ''}`} onClick={() => removerMembro(m.id)}>
                     <IconDelete className="h-4 w-4" strokeWidth={1.5} />
                   </Button>
@@ -409,11 +435,24 @@ export function CanalMarcaEComite() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="w-[11rem] space-y-2">
+              <Label htmlFor="novo-papel">{t('denunciasAdmin.papeis.rotuloPapel')}</Label>
+              <Select value={novoPapel} onValueChange={(v) => setNovoPapel(v as 'gestor' | 'investigador')}>
+                <SelectTrigger id="novo-papel">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="gestor">{t('denunciasAdmin.papeis.papel.gestor')}</SelectItem>
+                  <SelectItem value="investigador">{t('denunciasAdmin.papeis.papel.investigador')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <Button variant="outline" onClick={adicionarMembro} disabled={!novoMembro}>
               <IconAdd className="mr-2 h-4 w-4" strokeWidth={1.5} />
               {t('denunciasAdmin.marca.adicionar')}
             </Button>
           </div>
+          <p className="text-micro leading-relaxed text-muted-foreground">{t('denunciasAdmin.papeis.comiteAjuda')}</p>
         </CardContent>
       </Card>
     </div>

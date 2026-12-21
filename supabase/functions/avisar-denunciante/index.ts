@@ -109,13 +109,14 @@ serve(async (req: Request): Promise<Response> => {
         não pode abrir a denúncia também não pode fazer sair um e-mail sobre
         ela — é a mesma fronteira que a RLS impõe com `pode_ver_denuncia`.
       */
-      const { data: membro } = await supabase
-        .from('denuncias_comite')
-        .select('user_id')
-        .eq('empresa_id', denuncia.empresa_id)
-        .eq('user_id', sessao.user.id)
-        .maybeSingle();
-      if (!membro) return json({ error: 'Forbidden' }, 403);
+      /* Quem trata o relato: gestor, consultoria gestora ou o investigador a
+         quem foi atribuído. É a mesma regra da RLS (`papel_no_caso_de`). */
+      const { data: papel, error: erroPapel } = await supabase.rpc('papel_no_caso_de', {
+        p_denuncia_id: denuncia_id,
+        p_user_id: sessao.user.id,
+      });
+      if (erroPapel) return json({ error: 'leitura falhou', detalhe: erroPapel.code }, 500);
+      if (!papel || papel === 'leitor') return json({ error: 'Forbidden' }, 403);
     }
 
     const { data: destino, error: erroDestino } = await supabase.rpc(

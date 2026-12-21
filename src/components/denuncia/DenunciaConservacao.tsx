@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { IconLock } from '@/components/icons';
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatDateOnly } from '@/lib/date-utils';
 import { toast } from '@/lib/toast';
@@ -34,6 +35,7 @@ interface Props {
 
 export function DenunciaConservacao({ denuncia, onAtualizado }: Props) {
   const { t } = useLanguage();
+  const capacidades = useCapacidadesDoCaso(denuncia.id);
   const { user } = useAuth();
   const suspensaGravada = !!denuncia.conservacao_suspensa;
   const [suspensa, setSuspensa] = useState(suspensaGravada);
@@ -124,6 +126,7 @@ export function DenunciaConservacao({ denuncia, onAtualizado }: Props) {
           id={`conservacao-${denuncia.id}`}
           checked={suspensa}
           onCheckedChange={setSuspensa}
+          disabled={!capacidades.conservacao}
         />
       </div>
 
@@ -137,12 +140,17 @@ export function DenunciaConservacao({ denuncia, onAtualizado }: Props) {
             rows={2}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
+            readOnly={!capacidades.conservacao}
             placeholder={t('denunciasAdmin.conservacao.motivoPlaceholder')}
           />
         </div>
       )}
 
-      {alterado && (
+      {!capacidades.conservacao && !capacidades.carregando && (
+        <p className="mt-2 text-micro text-muted-foreground">{t('denunciasAdmin.papeis.soGestorConservacao')}</p>
+      )}
+
+      {alterado && capacidades.conservacao && (
         <div className="mt-3 flex justify-end">
           <Button size="sm" variant="outline" onClick={salvar} disabled={salvando} loading={salvando}>
             {t('denunciasAdmin.conservacao.guardar')}

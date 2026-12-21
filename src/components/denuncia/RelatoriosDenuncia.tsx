@@ -77,10 +77,7 @@ export function RelatoriosDenuncia() {
       // Buscar denúncias do período
       const { data: denuncias, error } = await supabase
         .from('denuncias')
-        .select(`
-          *,
-          categoria:denuncias_categorias(nome, cor)
-        `)
+        .select('id, status, gravidade, created_at, updated_at, data_conclusao, categoria:denuncias_categorias(nome, cor)')
         .eq('empresa_id', empresaId)
         .gte('created_at', dataInicio.toISOString())
         .lte('created_at', dataFim.toISOString())
@@ -91,7 +88,7 @@ export function RelatoriosDenuncia() {
       // Buscar total geral
       const { count: totalGeral } = await supabase
         .from('denuncias')
-        .select('*', { count: 'exact', head: true }).eq('empresa_id', empresaId);
+        .select('id', { count: 'exact', head: true }).eq('empresa_id', empresaId);
 
       // Processar métricas
       const total_denuncias = totalGeral || 0;

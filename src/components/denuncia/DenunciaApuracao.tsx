@@ -44,6 +44,7 @@ import {
   IconFlag,
   IconCheck,
 } from '@/components/icons';
+import { useCapacidadesDoCaso } from '@/hooks/useCapacidadesDoCaso';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { formatDateTime } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
@@ -82,6 +83,7 @@ const ICONE_DA_ACAO: Record<string, typeof IconHistory> = {
 
 export function DenunciaApuracao({ denunciaId, status, onAtualizado }: Props) {
   const { t } = useLanguage();
+  const capacidades = useCapacidadesDoCaso(denunciaId, status);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [texto, setTexto] = useState('');
@@ -217,6 +219,28 @@ export function DenunciaApuracao({ denunciaId, status, onAtualizado }: Props) {
     return rotulo;
   };
 
+  const levantarImpedimento = async (id: string) => {
+    const { data, error } = await supabase
+      .from('denuncias_impedimentos')
+      .delete()
+      .eq('id', id)
+      .eq('denuncia_id', denunciaId)
+      .select('id');
+    if (error || !data?.length) {
+      toast.error(t('denunciasAdmin.papeis.semPermissao'));
+      return;
+    }
+    await supabase.from('denuncias_movimentacoes').insert({
+      denuncia_id: denunciaId,
+      acao: 'impedimento_levantado',
+      visibilidade: 'interna',
+      usuario_id: user?.id ?? null,
+    });
+    queryClient.invalidateQueries({ queryKey: ['denuncia-impedimentos', denunciaId] });
+    queryClient.invalidateQueries({ queryKey: chave });
+    toast.success(t('denunciasAdmin.papeis.impedimentoLevantado'));
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-8">
@@ -272,6 +296,11 @@ export function DenunciaApuracao({ denunciaId, status, onAtualizado }: Props) {
           {t('denunciasAdmin.apuracao.explicacao')}
         </p>
 
+        {!capacidades.tratar && (
+          <p className="mt-3 text-micro text-muted-foreground">{t('denunciasAdmin.papeis.soLeitura')}</p>
+        )}
+        {capacidades.tratar && (
+        <>
         <Textarea
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
@@ -298,6 +327,8 @@ export function DenunciaApuracao({ denunciaId, status, onAtualizado }: Props) {
         {partilhar && (
           <p className="mt-2 text-micro text-warning">{t('denunciasAdmin.apuracao.avisoPartilha')}</p>
         )}
+        </>
+        )}
       </div>
 
       {impedimentos.length > 0 && (
@@ -307,9 +338,17 @@ export function DenunciaApuracao({ denunciaId, status, onAtualizado }: Props) {
           </p>
           <ul className="mt-2 space-y-1">
             {impedimentos.map((i) => (
-              <li key={i.id} className="text-xs text-muted-foreground">
-                {perfis[i.user_id] || t('denunciasAdmin.apuracao.semNome')}
-                {i.motivo ? ` — ${i.motivo}` : ''}
+              <li key={i.id} className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  {perfis[i.user_id] || t('denunciasAdmin.apuracao.semNome')}
+                  {i.motivo ? ` — ${i.motivo}` : ''}
+                </span>
+                {/* Só um gestor levanta o impedimento de outra pessoa. */}
+                {capacidades.levantarImpedimento && i.user_id !== user?.id && (
+                  <Button variant="ghost" size="sm" className="h-7" onClick={() => levantarImpedimento(i.id)}>
+                    {t('denunciasAdmin.papeis.levantarImpedimento')}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

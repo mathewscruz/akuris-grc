@@ -182,21 +182,25 @@ describe('a deliberação da apuração não chega a quem denunciou', () => {
       fácil de o conflito de interesse deixar de valer para quem vem de fora.
       A cláusula de impedimento tem de ficar FORA do OR, a valer sobre tudo.
     */
-    const { ficheiro, corpo } = ultimaDefinicao('pode_ver_denuncia');
+    /*
+      A regra mudou de sítio: `pode_ver_denuncia` passou a perguntar o papel a
+      `papel_no_caso_de`, que devolve NULL a quem se declarou impedido ANTES
+      de olhar para comité ou consultoria. A ordem é a garantia: num CASE, o
+      primeiro ramo que casa ganha.
+    */
+    expect(ultimaDefinicao('pode_ver_denuncia').corpo).toContain('papel_no_caso_de');
 
-    expect(corpo).toContain('denuncias_impedimentos');
-    /* O impedimento vem depois do parêntese que fecha o OR dos acessos. */
-    const fimDoOr = corpo.lastIndexOf('denuncias_consultoria');
+    const { ficheiro, corpo } = ultimaDefinicao('papel_no_caso_de');
     const impedimento = corpo.indexOf('denuncias_impedimentos');
+    const primeiroAcesso = Math.min(
+      corpo.indexOf('denuncias_comite'),
+      corpo.indexOf('denuncias_consultoria'),
+    );
+    expect(impedimento, `${ficheiro}: papel_no_caso_de deixou de olhar para os impedimentos.`).toBeGreaterThan(-1);
     expect(
-      impedimento > fimDoOr,
-      `${ficheiro}: a cláusula de impedimento deixou de vir depois dos ramos ` +
-        'de acesso — verifique se ainda se aplica a todos, incluindo a consultoria.',
-    ).toBe(true);
-
-    expect(
-      /AND NOT EXISTS/.test(corpo),
-      `${ficheiro}: pode_ver_denuncia deixou de excluir quem se declarou impedido.`,
+      impedimento < primeiroAcesso,
+      `${ficheiro}: o impedimento deixou de vir antes dos ramos de acesso — ` +
+        'verifique se ainda se aplica a todos, incluindo a consultoria.',
     ).toBe(true);
   });
 });

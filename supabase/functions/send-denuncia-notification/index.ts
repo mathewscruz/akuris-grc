@@ -97,7 +97,10 @@ const handler = async (req: Request): Promise<Response> => {
     const { data: membros } = await supabaseClient
       .from('denuncias_comite')
       .select('user_id')
-      .eq('empresa_id', empresa_id);
+      .eq('empresa_id', empresa_id)
+      /* Um relato novo ainda não tem responsável: só os gestores o veem
+         (`papel_no_caso_de`), por isso só eles são avisados. */
+      .eq('papel', 'gestor');
 
     const comiteIds = (membros ?? []).map((m: { user_id: string }) => m.user_id);
     const { data: perfisComite } = comiteIds.length
