@@ -175,4 +175,18 @@ describe('as regras do servidor continuam a aplicar a matriz', () => {
     const ultimoCreate = todas.lastIndexOf('CREATE POLICY "Authorized users can view denuncia attachments"');
     expect(ultimoDrop).toBeGreaterThan(ultimoCreate);
   });
+  it('quem muda de empresa sai do comité da empresa anterior', () => {
+    const todas = migrations.map((f) => readFileSync(join(PASTA, f), 'utf8')).join('\n');
+    expect(todas).toMatch(/CREATE TRIGGER trg_profile_limpa_comite_antigo\s+AFTER UPDATE OF empresa_id ON public\.profiles/);
+    const corpo = ultimaDefinicao('tg_profile_limpa_comite_antigo');
+    expect(corpo).toMatch(/DELETE FROM public\.denuncias_comite/);
+    expect(corpo).toMatch(/empresa_id IS DISTINCT FROM NEW\.empresa_id/);
+    /* A empresa que fica não pode ficar sem gestor ativo. */
+    expect(corpo).toMatch(/ON CONFLICT \(empresa_id, user_id\) DO UPDATE SET papel = 'gestor'/);
+  });
+
+  it('o aviso de relato novo só vai a quem continua ativo na empresa', () => {
+    const fonte = readFileSync(join(process.cwd(), 'supabase/functions/send-denuncia-notification/index.ts'), 'utf8');
+    expect(fonte).toMatch(/\.eq\('empresa_id', empresa_id\)\.eq\('ativo', true\)\.in\('user_id', registados\)/);
+  });
 });

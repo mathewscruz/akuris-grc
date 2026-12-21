@@ -102,10 +102,17 @@ const handler = async (req: Request): Promise<Response> => {
          (`papel_no_caso_de`), por isso só eles são avisados. */
       .eq('papel', 'gestor');
 
-    const comiteIds = (membros ?? []).map((m: { user_id: string }) => m.user_id);
-    const { data: perfisComite } = comiteIds.length
-      ? await supabaseClient.from('profiles').select('user_id, email, nome').eq('notificar_por_email', true).eq('ativo', true).in('user_id', comiteIds)
-      : { data: [] as { user_id: string; email: string | null; nome: string | null }[] };
+    const registados = (membros ?? []).map((m: { user_id: string }) => m.user_id);
+    /*
+      Só conta quem continua ativo NESTA empresa. Uma pessoa que mudou de
+      empresa pode ainda ter a linha antiga no comité; ela já não abre o caso
+      (`papel_no_caso_de`), por isso também não recebe o título do relato.
+    */
+    const { data: perfisAtivos } = registados.length
+      ? await supabaseClient.from('profiles').select('user_id, email, nome, notificar_por_email').eq('empresa_id', empresa_id).eq('ativo', true).in('user_id', registados)
+      : { data: [] as { user_id: string; email: string | null; nome: string | null; notificar_por_email: boolean | null }[] };
+    const comiteIds = (perfisAtivos ?? []).map((p) => p.user_id);
+    const perfisComite = (perfisAtivos ?? []).filter((p) => p.notificar_por_email === true);
 
     const emailList = new Set<string>();
     (perfisComite ?? []).forEach((p) => { if (p.email) emailList.add(p.email); });

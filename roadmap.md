@@ -17,6 +17,8 @@
 - [x] Nova versão publicada em akuris.pt
 - [x] Identidade do denunciante deixou de poder ser lida diretamente no servidor (só gestores, pela consulta própria)
 - [x] Abas abertas antes de uma publicação atualizam-se sozinhas; lista de denúncias pede para atualizar quando o servidor recusa a leitura
+- [x] Ana Rossini gestora no comité da LEIRIDIESEL; quem muda de empresa sai do comité anterior; aviso de relato novo só para quem está ativo na empresa
+- [ ] Empresa "Akuris": 3 relatos sem gestor ativo — aguarda indicação de quem deve ser
 - [ ] Ver o painel com sessão de gestor e de investigador — o agente não consegue iniciar sessão neste projeto
 
 ## Due Diligence

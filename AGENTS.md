@@ -47,5 +47,5 @@
 - Automatic integration refresh is opt-in per connection (settings.automatic_sync_enabled, set only by an explicit import click with the scheduler ready or an explicit daily/weekly choice; manual clears it); integration_schedule_due skips everything else and Google/Microsoft without imported modules, so legacy connections never sync unasked.
 - Integration risks: strong rules; stable key per source/theme; read coverage (settings.risk_coverage) is UI only; a rule resolves only when every prior externalId is proven fixed (provenRules), never by absence.
 - Integrations expose only Connect/Disconnect (Reconnect on error); modules and scope are complete by default, with no config dialog on connected cards (AWS/GitHub keep their first setup step).
-- Whistleblowing access is decided in the DB by role and stage (papel_no_caso_de, guard trigger); screens mirror capacidades_no_caso, read denuncias via COLUNAS_DO_RELATO (never `*`).
-- Builds emit version.json; VersaoPublicada reloads stale tabs on next navigation (not in /denuncia/ or with route state); rule changes never strand tabs.
+- Whistleblowing access is decided in the DB by role and stage (papel_no_caso_de); screens mirror capacidades_no_caso, read denuncias via COLUNAS_DO_RELATO (never `*`); changing a user's empresa drops old committee rows.
+- Builds emit version.json; VersaoPublicada reloads stale tabs on next navigation (not in /denuncia/ or with route state).
