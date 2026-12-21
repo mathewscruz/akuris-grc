@@ -29,6 +29,22 @@ function cspNoBuild(): Plugin {
   };
 }
 
+/**
+ * Identificador do build: vai dentro do código (`__APP_VERSION__`) e num
+ * `version.json` servido ao lado. Uma aba compara os dois para saber que foi
+ * publicada uma versão nova e atualizar-se.
+ */
+const VERSAO_DO_BUILD = Date.now().toString(36);
+function versaoNoBuild(): Plugin {
+  return {
+    name: "akuris-versao",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ version: VERSAO_DO_BUILD }) });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
@@ -42,8 +58,12 @@ export default defineConfig(({ mode }) => ({
     mode === 'development' &&
     componentTagger(),
     cspNoBuild(),
+    versaoNoBuild(),
     publicPrerender(),
   ].filter(Boolean),
+  define: {
+    __APP_VERSION__: JSON.stringify(mode === 'production' ? VERSAO_DO_BUILD : 'dev'),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -3,6 +3,8 @@ export const pt = {
     selector: 'Idioma',
   },
   common: {
+    newVersion: 'Há uma versão nova do Akuris. Atualize a página para continuar.',
+    newVersionAction: 'Atualizar',
     selectDate: 'Selecionar data',
     save: 'Salvar',
     saving: 'Salvando...',

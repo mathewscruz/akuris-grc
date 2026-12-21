@@ -22,6 +22,7 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { VersaoPublicada } from "@/components/VersaoPublicada";
 import { RouteFallback } from "@/components/ui/route-fallback";
 import { SEO } from "@/components/SEO";
 import { DocGenProvider } from "@/contexts/DocGenContext";
@@ -187,6 +188,7 @@ function App() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <Router>
+                <VersaoPublicada />
                 <ErrorBoundary>
                   <Suspense fallback={<RouteFallback />}><RouteDictionaryGate>
                   <Routes>

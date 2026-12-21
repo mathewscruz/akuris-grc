@@ -3,6 +3,8 @@ export const en = {
     selector: 'Language',
   },
   common: {
+    newVersion: 'A new version of Akuris is available. Refresh the page to continue.',
+    newVersionAction: 'Refresh',
     selectDate: 'Select date',
     save: 'Save',
     saving: 'Saving...',

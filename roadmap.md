@@ -16,6 +16,7 @@
 - [x] Ficha, lista, comité e consultoria ajustados aos papéis
 - [x] Nova versão publicada em akuris.pt
 - [x] Identidade do denunciante deixou de poder ser lida diretamente no servidor (só gestores, pela consulta própria)
+- [x] Abas abertas antes de uma publicação atualizam-se sozinhas; lista de denúncias pede para atualizar quando o servidor recusa a leitura
 - [ ] Ver o painel com sessão de gestor e de investigador — o agente não consegue iniciar sessão neste projeto
 
 ## Due Diligence

@@ -5,8 +5,8 @@ import type { AppLocale } from '@/lib/i18n-locale';
 
 type Dictionary = Record<string, any>;
 const publicDictionaries = {
-  pt: { ...publico.pt, ...site.pt, language: { selector: 'Idioma' }, common: { close: 'Fechar', loading: 'Carregando...', retry: 'Tentar novamente' }, cardsKpi: { sweep: { sistema: { carregandoReticencias: 'Carregando...' } } } },
-  en: { ...publico.en, ...site.en, language: { selector: 'Language' }, common: { close: 'Close', loading: 'Loading...', retry: 'Try again' }, cardsKpi: { sweep: { sistema: { carregandoReticencias: 'Loading...' } } } },
+  pt: { ...publico.pt, ...site.pt, language: { selector: 'Idioma' }, common: { close: 'Fechar', loading: 'Carregando...', retry: 'Tentar novamente', newVersion: 'Há uma versão nova do Akuris. Atualize a página para continuar.', newVersionAction: 'Atualizar' }, cardsKpi: { sweep: { sistema: { carregandoReticencias: 'Carregando...' } } } },
+  en: { ...publico.en, ...site.en, language: { selector: 'Language' }, common: { close: 'Close', loading: 'Loading...', retry: 'Try again', newVersion: 'A new version of Akuris is available. Refresh the page to continue.', newVersionAction: 'Refresh' }, cardsKpi: { sweep: { sistema: { carregandoReticencias: 'Loading...' } } } },
 };
 let full: { pt: Dictionary; en: Dictionary } | undefined;
 let pending: Promise<void> | undefined;

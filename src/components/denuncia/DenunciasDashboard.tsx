@@ -3,6 +3,7 @@ import { matchesSearch as matchesText } from '@/lib/search-utils';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { IconView, IconSuccess, IconWarning, IconTime, IconCalendar, IconShield, IconUserCheck } from '@/components/icons';
 import { COLUNAS_DO_RELATO } from '@/lib/canal-capacidades';
+import { eRecusaDePermissao } from '@/lib/versao-publicada';
 import { supabase } from '@/integrations/supabase/client';
 import { useEmpresaId } from '@/hooks/useEmpresaId';
 import { Badge } from '@/components/ui/badge';
@@ -68,6 +69,8 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
   const [denuncias, setDenuncias] = useState<Denuncia[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  /* O servidor recusou a leitura: esta aba está numa versão anterior às regras atuais. */
+  const [versaoAntiga, setVersaoAntiga] = useState(false);
   const loadSequence = useRef(0);
   const [selectedDenuncia, setSelectedDenuncia] = useState<Denuncia | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -130,7 +133,7 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
   const carregarDenuncias = async (): Promise<void> => {
     if (!empresaId) return;
     const sequence = ++loadSequence.current;
-    setLoading(true); setLoadError(false);
+    setLoading(true); setLoadError(false); setVersaoAntiga(false);
     try {
       const { data: dados, error } = await supabase
         .from('denuncias')
@@ -209,6 +212,7 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
       if (sequence !== loadSequence.current) return;
       setLoadError(true);
       console.error('Erro ao carregar denúncias:', error);
+      if (eRecusaDePermissao(error)) { setVersaoAntiga(true); return; }
       toast({
         title: t('denunciasAdmin.dashboard.errorLoad'),
         description: t('denunciasAdmin.dashboard.errorLoad'),
@@ -500,6 +504,12 @@ export function DenunciasDashboard({ itemIdToOpen, refreshKey, empresaSelecionad
 
   return (
     <>
+      {versaoAntiga && (
+        <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
+          <span className="flex items-center gap-2"><IconWarning className="h-4 w-4 shrink-0" />{t('denunciasAdmin.dashboard.versaoAntiga')}</span>
+          <Button size="sm" onClick={() => window.location.reload()}>{t('denunciasAdmin.dashboard.versaoAntigaAcao')}</Button>
+        </div>
+      )}
       <Card className="rounded-lg border overflow-hidden">
         <CardContent className="p-0">
           <DataTable

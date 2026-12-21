@@ -48,3 +48,4 @@
 - Integration risks: strong rules; stable key per source/theme; read coverage (settings.risk_coverage) is UI only; a rule resolves only when every prior externalId is proven fixed (provenRules), never by absence.
 - Integrations expose only Connect/Disconnect (Reconnect on error); modules and scope are always complete by default and no config dialog opens from a connected card (AWS/GitHub keep only their first setup step), so every customer gets the same full collection.
 - Whistleblowing access is decided in the DB by role and stage (papel_no_caso_de, guard trigger); screens mirror capacidades_no_caso, read denuncias via COLUNAS_DO_RELATO (never `*`) and identity via identidade_do_denunciante; a hidden button is never the boundary.
+- Builds emit version.json + __APP_VERSION__; VersaoPublicada reloads stale tabs on the next navigation (never inside /denuncia/ or with route state), so server rule changes never strand open tabs.
