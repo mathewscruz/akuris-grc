@@ -46,7 +46,7 @@ Por etapa:
 - Resolvida / Arquivada: só leitura para todos; apenas o gestor reabre.
 
 Identidade: escolhido "só os gestores" para relatos confidenciais. Relatos identificados seguem a mesma regra (mais simples e mais protetor); relatos anónimos não têm identidade.
-Decisões (atribuir, concluir, arquivar): assumido "só os gestores", conforme o mercado, enquanto a pergunta em aberto não for respondida.
+Decisões (atribuir, concluir, arquivar): escolhido "só os gestores"; o investigador leva o caso até ao parecer.
 
 ## Passos
 1. Verificar nos ficheiros existentes qual o formato de pasta em uso, para remover as quatro regras antigas sem deixar anexos inacessíveis.
