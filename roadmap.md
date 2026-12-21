@@ -14,8 +14,9 @@
 ## Canal de denúncias — papéis e etapas
 - [x] Regras no servidor por papel (gestor, investigador, consultoria gestora/leitora) e por etapa, testadas com 42 verificações
 - [x] Ficha, lista, comité e consultoria ajustados aos papéis
-- [ ] Publicar a nova versão do site
-- [ ] Depois de publicar: retirar no servidor a leitura direta da identidade do denunciante
+- [x] Nova versão publicada em akuris.pt
+- [x] Identidade do denunciante deixou de poder ser lida diretamente no servidor (só gestores, pela consulta própria)
+- [ ] Ver o painel com sessão de gestor e de investigador — o agente não consegue iniciar sessão neste projeto
 
 ## Due Diligence
 - [x] Novo relatório PDF da avaliação do fornecedor

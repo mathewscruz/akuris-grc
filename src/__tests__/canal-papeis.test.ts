@@ -152,6 +152,23 @@ describe('as regras do servidor continuam a aplicar a matriz', () => {
     expect(corpo).toMatch(/\(v_identidade OR v_conservacao\) AND v_papel <> 'gestor'/);
   });
 
+  it('a identidade não é legível diretamente por quem tem sessão', () => {
+    const todas = migrations.map((f) => readFileSync(join(PASTA, f), 'utf8')).join('\n');
+    const revoga = todas.lastIndexOf('REVOKE SELECT ON public.denuncias FROM authenticated');
+    expect(revoga).toBeGreaterThan(-1);
+    /* Depois de revogar, nenhuma migration volta a dar a tabela inteira. */
+    expect(todas.slice(revoga)).not.toMatch(/GRANT\s+(ALL|SELECT)(\s*,\s*\w+)*\s+ON\s+(TABLE\s+)?public\.denuncias\s+TO\s+[^;]*authenticated/i);
+    const concede = todas.slice(revoga).match(/GRANT SELECT \(([^)]*)\) ON public\.denuncias TO authenticated/);
+    expect(concede).not.toBeNull();
+    for (const proibida of ['nome_denunciante', 'email_denunciante', 'denunciante_telefone', 'ip_origem', 'token']) {
+      expect(concede![1]).not.toContain(proibida);
+    }
+    /* O que as telas pedem tem de estar concedido, senão a lista deixa de abrir. */
+    for (const coluna of COLUNAS_DO_RELATO.split(', ')) {
+      expect(concede![1]).toMatch(new RegExp(`\\b${coluna}\\b`));
+    }
+  });
+
   it('nenhuma política antiga de ficheiros dá acesso a administradores', () => {
     const todas = migrations.map((f) => readFileSync(join(PASTA, f), 'utf8')).join('\n');
     const ultimoDrop = todas.lastIndexOf('DROP POLICY IF EXISTS "Authorized users can view denuncia attachments"');
