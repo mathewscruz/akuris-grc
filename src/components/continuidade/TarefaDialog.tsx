@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DialogShell } from '@/components/ui/dialog-shell';
 import { Input } from '@/components/ui/input';
 import { DateField } from '@/components/ui/date-field';
@@ -24,6 +24,8 @@ export function TarefaDialog({ open, onOpenChange, planoId, tarefa, onSuccess }:
   const { empresaId } = useEmpresaId();
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
+  const tituloRef = useRef<HTMLInputElement>(null);
+  const [tituloErro, setTituloErro] = useState(false);
 
   const [form, setForm] = useState({
     titulo: '',
@@ -34,6 +36,8 @@ export function TarefaDialog({ open, onOpenChange, planoId, tarefa, onSuccess }:
   });
 
   useEffect(() => {
+    if (!open) return;
+    setTituloErro(false);
     if (tarefa) {
       setForm({
         titulo: tarefa.titulo || '',
@@ -49,7 +53,8 @@ export function TarefaDialog({ open, onOpenChange, planoId, tarefa, onSuccess }:
 
   const handleSubmit = async () => {
     if (!form.titulo.trim()) {
-      toast({ title: t('modDialogs.continuidade.tarefa.tituloObrigatorio'), variant: 'destructive' });
+      setTituloErro(true);
+      tituloRef.current?.focus();
       return;
     }
     if (!empresaId) {
@@ -101,7 +106,25 @@ export function TarefaDialog({ open, onOpenChange, planoId, tarefa, onSuccess }:
         <div className="grid gap-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="titulo">{t('modDialogs.continuidade.tarefa.fieldTitulo')}</Label>
-            <Input id="titulo" value={form.titulo} onChange={e => setForm(p => ({ ...p, titulo: e.target.value }))} placeholder={t('modDialogs.continuidade.tarefa.fieldTituloPlaceholder')} />
+            <Input
+              ref={tituloRef}
+              id="titulo"
+              value={form.titulo}
+              onChange={(e) => {
+                const value = e.target.value;
+                setForm(p => ({ ...p, titulo: value }));
+                if (value.trim()) setTituloErro(false);
+              }}
+              placeholder={t('modDialogs.continuidade.tarefa.fieldTituloPlaceholder')}
+              aria-invalid={tituloErro}
+              aria-describedby={tituloErro ? 'continuidade-tarefa-titulo-erro' : undefined}
+              className={tituloErro ? 'border-destructive' : undefined}
+            />
+            {tituloErro && (
+              <p id="continuidade-tarefa-titulo-erro" role="alert" className="text-sm text-destructive">
+                {t('modDialogs.continuidade.tarefa.tituloObrigatorio')}
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="descricao">{t('modDialogs.continuidade.tarefa.fieldDescricao')}</Label>

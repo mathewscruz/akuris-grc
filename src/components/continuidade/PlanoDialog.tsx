@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DialogShell } from '@/components/ui/dialog-shell';
 import { Input } from '@/components/ui/input';
 import { DateField } from '@/components/ui/date-field';
@@ -26,6 +26,8 @@ export function PlanoDialog({ open, onOpenChange, plano, onSuccess }: PlanoDialo
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const { t } = useLanguage();
+  const nomeRef = useRef<HTMLInputElement>(null);
+  const [nomeErro, setNomeErro] = useState(false);
 
   const [form, setForm] = useState({
     nome: '',
@@ -50,6 +52,8 @@ export function PlanoDialog({ open, onOpenChange, plano, onSuccess }: PlanoDialo
   }, [open, empresaId]);
 
   useEffect(() => {
+    if (!open) return;
+    setNomeErro(false);
     if (plano) {
       setForm({
         nome: plano.nome || '',
@@ -72,7 +76,8 @@ export function PlanoDialog({ open, onOpenChange, plano, onSuccess }: PlanoDialo
 
   const handleSubmit = async () => {
     if (!form.nome.trim()) {
-      toast({ title: t('continuidadeComp.planoDialog.toastNomeRequired'), variant: 'destructive' });
+      setNomeErro(true);
+      nomeRef.current?.focus();
       return;
     }
     if (!empresaId) {
@@ -136,7 +141,25 @@ export function PlanoDialog({ open, onOpenChange, plano, onSuccess }: PlanoDialo
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="nome">{t('continuidadeComp.planoDialog.fieldNome')}</Label>
-              <Input id="nome" value={form.nome} onChange={e => setForm(p => ({ ...p, nome: e.target.value }))} placeholder={t('continuidadeComp.planoDialog.fieldNomePlaceholder')} />
+              <Input
+                ref={nomeRef}
+                id="nome"
+                value={form.nome}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setForm(p => ({ ...p, nome: value }));
+                  if (value.trim()) setNomeErro(false);
+                }}
+                placeholder={t('continuidadeComp.planoDialog.fieldNomePlaceholder')}
+                aria-invalid={nomeErro}
+                aria-describedby={nomeErro ? 'continuidade-plano-nome-erro' : undefined}
+                className={nomeErro ? 'border-destructive' : undefined}
+              />
+              {nomeErro && (
+                <p id="continuidade-plano-nome-erro" role="alert" className="text-sm text-destructive">
+                  {t('continuidadeComp.planoDialog.toastNomeRequired')}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>{t('continuidadeComp.planoDialog.fieldTipo')}</Label>
@@ -211,6 +234,9 @@ export function PlanoDialog({ open, onOpenChange, plano, onSuccess }: PlanoDialo
               <Input id="rpo_horas" type="number" min="0" step="any" value={form.rpo_horas} onChange={e => setForm(p => ({ ...p, rpo_horas: e.target.value }))} placeholder={t('continuidadeComp.planoDialog.fieldRpoPlaceholder')} />
             </div>
           </div>
+          <p className="-mt-2 text-xs text-muted-foreground">
+            {t('continuidadeComp.planoDialog.recoveryScopeHint')}
+          </p>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">

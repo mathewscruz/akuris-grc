@@ -163,7 +163,7 @@ export default function Continuidade() {
     {
       key: 'rto_horas',
       mobilePriority: 2,
-      label: 'RTO (h)',
+      label: t('continuidadeComp.planoDialog.fieldRto'),
       render: (_val, row) => row.rto_horas != null ? `${row.rto_horas}h` : '—',
     },
     {
@@ -184,7 +184,7 @@ export default function Continuidade() {
     {
       key: 'rpo_horas',
       mobilePriority: 3,
-      label: 'RPO (h)',
+      label: t('continuidadeComp.planoDialog.fieldRpo'),
       render: (_val, row) => row.rpo_horas != null ? `${row.rpo_horas}h` : '—',
     },
     {
@@ -222,7 +222,7 @@ export default function Continuidade() {
   // Exportar fica no botão padrão da tabela (CSV/PDF).
   const exportarDaPagina = () => {
               exportCSV(
-                [t('fin.comum.nome'), t('fin.comum.tipo'), t('fin.comum.status'), t('continuidadeComp.planoDialog.fieldSistema'), t('continuidadeComp.planoDialog.fieldCriticidade'), 'RTO (h)', 'RPO (h)', t('fin.comum.proxRevisao'), t('fin.comum.versao'), t('fin.comum.criadoEm')],
+                [t('fin.comum.nome'), t('fin.comum.tipo'), t('fin.comum.status'), t('continuidadeComp.planoDialog.fieldSistema'), t('continuidadeComp.planoDialog.fieldCriticidade'), t('continuidadeComp.planoDialog.fieldRto'), t('continuidadeComp.planoDialog.fieldRpo'), t('fin.comum.proxRevisao'), t('fin.comum.versao'), t('fin.comum.criadoEm')],
                 planosFiltrados.map((p: any) => [
                   p.nome || '', tipoMap[p.tipo] || p.tipo || '',
                   p.status ? t(`continuidadeComp.status.${p.status}`) : '',

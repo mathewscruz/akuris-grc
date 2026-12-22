@@ -54,3 +54,8 @@
 - [x] Nome, tipo e período revalidam ao serem corrigidos, sem novo clique em Criar
 - [x] Troca de controle atualiza os campos automáticos e pede decisão antes de substituir textos editados
 - [x] Verificação isolada no navegador dos cinco fluxos; sem gravações no banco e sem novos testes de regressão, conforme solicitado
+
+## Continuidade — validação e metas de recuperação
+- [x] Nome do plano e título da tarefa têm erro persistente, foco e limpeza ao corrigir
+- [x] RTO/RPO identificados como metas do plano ou do processo na BIA, detalhe, lista e exportações
+- [x] Verificação isolada no navegador sem gravações; nenhum novo teste de regressão, conforme solicitado

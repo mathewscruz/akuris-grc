@@ -109,7 +109,7 @@ export const cardsKpi = {
         planosAtivos: 'Planos Ativos',
         testesRealizados: 'Testes Realizados',
         tarefasPendentes: 'Tarefas Pendentes',
-        semRto: 'Planos sem RTO definido',
+        semRto: 'Planos sem meta geral de RTO',
       },
       privacidade: {
         tiposCatalogados: 'Tipos catalogados',
@@ -305,7 +305,7 @@ export const cardsKpi = {
         planosAtivos: 'Active plans',
         testesRealizados: 'Tests performed',
         tarefasPendentes: 'Pending tasks',
-        semRto: 'Plans without defined RTO',
+        semRto: 'Plans without a general RTO target',
       },
       privacidade: {
         tiposCatalogados: 'Catalogued types',
