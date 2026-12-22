@@ -99,3 +99,18 @@ export function serieMensalIndice(
   }
   return saida.slice(-MESES_DO_INDICE);
 }
+
+/**
+ * Pendências que mais pesam no índice: módulos com dados, da nota mais baixa
+ * para a mais alta, só os que têm pendência contável (n > 0), no máximo `limite`.
+ */
+export function pendenciasParaSubir<T extends { score: number; hasData: boolean; acao: { chave: string; n: number } | null; link: string }>(
+  pontos: T[], limite = 3,
+): { chave: string; n: number; link: string }[] {
+  return pontos
+    .map((p, i) => ({ p, i }))
+    .filter(({ p }) => p.hasData && p.acao && p.acao.n > 0)
+    .sort((a, b) => a.p.score - b.p.score || a.i - b.i)
+    .slice(0, limite)
+    .map(({ p }) => ({ chave: p.acao!.chave, n: p.acao!.n, link: p.link }));
+}

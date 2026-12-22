@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatarDiaParaDB } from '@/lib/date-utils';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis } from 'recharts';
@@ -9,12 +9,13 @@ import { useAuth } from '@/components/AuthProvider';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { useGrcMaturityScore } from '@/hooks/useGrcMaturityScore';
+import { useRadarChartData } from '@/hooks/useRadarChartData';
 import { useFrameworksOverview } from '@/hooks/useFrameworksOverview';
 import { fetchActivities, type Activity } from '@/components/dashboard/RecentActivities';
-import { IconArrowUp, IconFile, IconShield, IconCheck, IconWarning, IconMessage } from '@/components/icons';
+import { IconArrowUp, IconArrowRight, IconFile, IconShield, IconCheck, IconWarning, IconMessage } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { BentoTile, BentoEmpty, CountUp, useMounted } from './BentoTile';
-import { diasAte, severidadeCelula, urgenciaContrato, serieMensalIndice, mesUtcAtual, CONTRATO_VIGENTE } from './bento-utils';
+import { diasAte, severidadeCelula, urgenciaContrato, serieMensalIndice, mesUtcAtual, pendenciasParaSubir, CONTRATO_VIGENTE } from './bento-utils';
 import { FrameworkBadge } from '@/components/frameworks/FrameworkBadge';
 import { GradientScoreRing, GradientScoreArea } from '@/components/charts/ScoreGradient';
 
@@ -78,28 +79,63 @@ export function IndiceTile({ delay }: { delay?: number }) {
   const mesAnterior = mesUtcAtual(new Date(Date.UTC(Number(mesAtual.slice(0, 4)), Number(mesAtual.slice(5, 7)) - 2, 1)));
   const anterior = temDados && !m.isLoading ? historico?.find((h) => h.mes === mesAnterior)?.valor ?? null : null;
   const delta = anterior != null ? m.score - anterior : null;
+  const { data: pontos } = useRadarChartData();
+  const pendencias = useMemo(() => pendenciasParaSubir(pontos ?? []), [pontos]);
+  // O cartão muda de largura com a grelha: lado a lado quando cabe, empilhado no telemóvel.
+  const [modo, setModo] = useState<'empilhado' | 'estreito' | 'largo'>('estreito');
+  const obs = useRef<ResizeObserver | null>(null);
+  const areaRef = useCallback((el: HTMLDivElement | null) => {
+    obs.current?.disconnect();
+    if (!el) return;
+    const medir = () => { const w = el.clientWidth; setModo(w < 300 ? 'empilhado' : w < 440 ? 'estreito' : 'largo'); };
+    medir();
+    obs.current = new ResizeObserver(medir); obs.current.observe(el);
+  }, []);
 
   return (
     <BentoTile title={t('bento.index.title')} description={t('bento.index.desc')} delay={delay}>
       {!temDados ? <BentoEmpty>{t('bento.index.empty')}</BentoEmpty> : (
         <div className="flex flex-1 flex-col">
-          <div className="my-auto flex items-center gap-8">
-            <div className="relative shrink-0">
-              <GradientScoreRing value={m.score} />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-6xl font-semibold leading-none tabular-nums text-foreground"><CountUp value={m.score} /></span>
-                <span className="mt-2 text-base text-muted-foreground">{t('bento.index.of100')}</span>
+          <div ref={areaRef} className={cn('my-auto flex items-center', modo === 'empilhado' ? 'flex-col gap-6' : modo === 'largo' ? 'gap-8' : 'gap-5')}>
+            <div className="flex shrink-0 flex-col items-center">
+              <div className="relative">
+                <GradientScoreRing value={m.score} size={modo === 'estreito' ? 156 : 190} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className={cn(modo === 'estreito' ? 'text-5xl' : 'text-6xl', 'font-semibold leading-none tabular-nums text-foreground')}><CountUp value={m.score} /></span>
+                  <span className="mt-2 text-base text-muted-foreground">{t('bento.index.of100')}</span>
+                </div>
               </div>
-            </div>
-            {delta != null && (
-              <div className="max-w-[9rem]">
-                <p className={cn('flex items-center gap-1.5 text-xl font-semibold', delta >= 0 ? 'text-success' : 'text-destructive')}>
-                  <IconArrowUp className={cn('h-5 w-5', delta < 0 && 'rotate-180')} />
-                  {delta >= 0 ? '+' : ''}{delta}
+              {delta != null && (
+                <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <span className={cn('flex items-center gap-1 font-semibold', delta >= 0 ? 'text-success' : 'text-destructive')}>
+                    <IconArrowUp className={cn('h-4 w-4', delta < 0 && 'rotate-180')} />
+                    {delta >= 0 ? '+' : ''}{delta}
+                  </span>
+                  {t('bento.index.vsLastMonth')}
                 </p>
-                <p className="mt-1 text-sm leading-snug text-muted-foreground">{t('bento.index.vsLastMonth')}</p>
-              </div>
-            )}
+              )}
+            </div>
+            <div className="w-full min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('bento.index.raiseTitle')}</p>
+              {pendencias.length === 0 ? (
+                <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">{t('bento.index.raiseNone')}</p>
+              ) : (
+                <ul className="mt-3">
+                  {pendencias.map((p) => (
+                    <li key={p.chave} className="border-t border-border">
+                      <Link to={p.link} className="group flex items-center gap-2.5 rounded-md py-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-warning" />
+                        <span className="min-w-0 flex-1 leading-snug">{t(`dashWidgets.radar.acoes.${p.chave}`, { count: p.n })}</span>
+                        <span className="flex shrink-0 items-center gap-1 font-medium text-primary">
+                          <span className={cn(modo === 'estreito' && 'sr-only')}>{t('bento.index.raiseOpen')}</span>
+                          <IconArrowRight aria-hidden className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
           <div className="mt-4 w-full shrink-0">
             {mensal.length > 0 && (

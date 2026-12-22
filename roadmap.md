@@ -109,3 +109,4 @@
 
 - [x] Dashboard: gráfico do Índice operacional com histórico mensal desde o início do uso da plataforma (valor repetido quando não mudou)
 - [x] Dashboard: histórico do índice limitado aos últimos 6 meses
+- [x] Dashboard: bloco "Para subir o índice" no cartão Índice operacional (opção C)
