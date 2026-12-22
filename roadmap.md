@@ -100,3 +100,9 @@
 - [ ] Ondas (b) a (e): avaliar tela a tela e alinhar divergências (carregamentos antigos, durações fora da escala, pop-ups próprios)
 - [ ] Botões, menus "..." com nome do registo e contraste, tela a tela
 - [ ] Contagem animada na página pública inicial: decidir se também sai
+
+## Piloto — área de trabalho de Incidentes (só na prévia)
+- [x] Abrir incidente mostra lista compacta dos resultados filtrados + ficha; recolher lista; voltar à tabela com filtros, ordem, página e posição
+- [x] Verificado no navegador com dados fictícios (computador e 390px) e testes dos estados vazio/carregamento/fora do filtro
+- [ ] Aguardando avaliação do utilizador antes de aplicar a outros módulos ou de ligar no site publicado
+- [ ] Tema escuro e sessão real da empresa ainda não verificados no piloto

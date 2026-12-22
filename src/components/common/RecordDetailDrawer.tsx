@@ -94,6 +94,8 @@ interface Props {
   createdAt?: string | null;
   updatedAt?: string | null;
   children?: React.ReactNode;
+  /** Ficha desenhada dentro da página (sem painel lateral); usada só por `RecordDetailPanel`. */
+  inline?: boolean;
 }
 
 const isEmpty = (v: React.ReactNode) => v === null || v === undefined || v === '' || v === '-';
@@ -156,7 +158,7 @@ export function RecordDetailDrawer(props: Props) {
 function RecordDetailView({
   open, onOpenChange, title, eyebrow, code, subtitle, icon: Icon, badges,
   fields = [], sections, kpis, alert, links, linksLoading, timeline,
-  actions, actionsBar, tab: tabProp, onTabChange, onPrev, onNext, createdBy, createdAt, updatedAt, children,
+  actions, actionsBar, tab: tabProp, onTabChange, onPrev, onNext, createdBy, createdAt, updatedAt, children, inline,
 }: Props) {
   const { t } = useLanguage();
   const [tabInterna, setTabInterna] = useState('visao');
@@ -176,11 +178,11 @@ function RecordDetailView({
   const tituloRef = useRef<HTMLHeadingElement>(null);
   const eyebrowText = [eyebrow, code].filter(Boolean).join(' · ');
 
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col bg-surface-1 p-0 sm:max-w-2xl" onOpenAutoFocus={(event) => { event.preventDefault(); tituloRef.current?.focus({ preventScroll: true }); }}>
-        <SheetHeader className="space-y-0 border-b border-border/70 bg-popover px-5 pb-4 pt-5 text-left sm:px-6 sm:pt-6">
-          <div className="flex flex-wrap items-start gap-x-3 gap-y-2 pr-10">
+  const tituloId = React.useId();
+  const classeCabecalho = 'space-y-0 border-b border-border/70 bg-popover px-5 pb-4 pt-5 text-left sm:px-6 sm:pt-6';
+  const cabecalho = (titulo: React.ReactNode) => (
+    <>
+          <div className={cn('flex flex-wrap items-start gap-x-3 gap-y-2', !inline && 'pr-10')}>
             {Icon && (
               <span className="flex h-11 w-11 shrink-0 items-center justify-center text-primary">
                 <Icon className="h-6 w-6" />
@@ -190,7 +192,7 @@ function RecordDetailView({
               {eyebrowText && (
                 <p className="mb-1 truncate text-micro font-semibold uppercase tracking-[0.11em] text-muted-foreground">{eyebrowText}</p>
               )}
-              <SheetTitle ref={tituloRef} tabIndex={-1} className="break-words text-xl leading-tight focus:outline-none">{title || t('detalheRegisto.titulo')}</SheetTitle>
+              {titulo}
               {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
             </div>
             {(actions || onPrev || onNext) && (
@@ -211,8 +213,9 @@ function RecordDetailView({
           </div>
           {badges && <div className={cn('flex flex-wrap items-center gap-2.5 pb-1 pt-3.5', Icon && 'sm:pl-14')}>{badges}</div>}
           {actionsBar && <div data-testid="detail-actions-bar" className="pt-3.5">{actionsBar}</div>}
-        </SheetHeader>
-
+    </>
+  );
+  const corpo = (
         <ScrollArea className="flex-1">
           <div className="space-y-4 px-5 py-5 sm:px-6">
             {kpis && kpis.length > 0 && (
@@ -334,9 +337,42 @@ function RecordDetailView({
             </Tabs>
           </div>
         </ScrollArea>
+  );
+
+  if (inline) {
+    return (
+      <section aria-labelledby={tituloId} className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface-1">
+        <header className={classeCabecalho}>
+          {cabecalho(
+            <h2 id={tituloId} ref={tituloRef} tabIndex={-1} data-detail-title className="break-words text-xl font-semibold leading-tight text-foreground focus:outline-none">{title || t('detalheRegisto.titulo')}</h2>,
+          )}
+        </header>
+        {corpo}
+      </section>
+    );
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="flex w-full flex-col bg-surface-1 p-0 sm:max-w-2xl" onOpenAutoFocus={(event) => { event.preventDefault(); tituloRef.current?.focus({ preventScroll: true }); }}>
+        <SheetHeader className={classeCabecalho}>
+          {cabecalho(
+            <SheetTitle ref={tituloRef} tabIndex={-1} className="break-words text-xl leading-tight focus:outline-none">{title || t('detalheRegisto.titulo')}</SheetTitle>,
+          )}
+        </SheetHeader>
+        {corpo}
       </SheetContent>
     </Sheet>
   );
+}
+
+/**
+ * A mesma ficha, desenhada dentro da página em vez de num painel lateral.
+ * Mesmas props do `RecordDetailDrawer`; fechada, não desenha nada.
+ */
+export function RecordDetailPanel(props: Props) {
+  if (!props.open) return null;
+  return <RecordDetailView {...props} inline />;
 }
 
 /** Anterior/próximo dentro da lista visível (ordem da tabela). */

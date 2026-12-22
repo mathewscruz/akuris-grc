@@ -3,7 +3,11 @@ import { matchesSearch as matchesText } from '@/lib/search-utils';
 import { readAllPages, readAllPagesByIds } from '@/lib/read-all-pages';
 import { norm } from '@/lib/metrics';
 import { useListState } from '@/hooks/useListState';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useLayoutEffect } from 'react';
+import { cn } from '@/lib/utils';
+import { pilotoAtivoNaPrevia } from '@/lib/piloto-previa';
+import { useRecorteDaUrl } from '@/hooks/useRecorteDaUrl';
+import { IncidentesAreaDeTrabalho } from '@/components/incidentes/IncidentesAreaDeTrabalho';
 import { useFocusRow } from '@/hooks/useFocusRow';
 import { IconFilter, IconEdit, IconDelete, IconDownload, IconUpload, IconMore, IconSuccess, IconWarning, IconInfo, IconError, IconTime, IconCalendar, IconFile, IconShield, IconMessage, IconChecklist, IconAttach, IconMegaphone, IncidentesIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
@@ -43,7 +47,7 @@ import { formatDateOnly } from '@/lib/date-utils';
 import { IncidenteDialog } from '@/components/incidentes/IncidenteDialog';
 import { IncidenteAtivosVinculados } from '@/components/incidentes/IncidenteAtivosVinculados';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import { RecordDetailDrawer, recordNav } from '@/components/common/RecordDetailDrawer';
+import { RecordDetailDrawer, RecordDetailPanel, recordNav } from '@/components/common/RecordDetailDrawer';
 import { useIncidenteLigacoes } from '@/hooks/useDetalheLigacoes';
 import { useJurisdicao } from '@/hooks/useJurisdicao';
 import { diasDesde } from '@/lib/detalhe-alertas';
@@ -101,7 +105,21 @@ export default function Incidentes() {
   // contagens mudem assim que um tratamento, evidência ou comunicação é gravado.
   const [detalheId, setDetalheId] = useState<string | null>(null);
   const [detalheTab, setDetalheTab] = useState('visao');
-  const setDetalheIncidente = (i: Incidente | null) => { setDetalheId(i?.id ?? null); setDetalheTab('visao'); };
+  /*
+    Piloto (só na prévia, só neste módulo): abrir um incidente troca a tabela
+    por uma área de trabalho — lista compacta dos resultados filtrados e a
+    ficha ao lado. Fora da prévia continua o painel lateral de sempre.
+  */
+  const piloto = useMemo(() => pilotoAtivoNaPrevia(), []);
+  const posicaoTabela = useRef(0);
+  const ultimoAberto = useRef<string | null>(null);
+  const setDetalheIncidente = (i: Incidente | null) => {
+    if (i && !detalheId && piloto) posicaoTabela.current = document.querySelector('main')?.scrollTop ?? 0;
+    if (i) ultimoAberto.current = i.id;
+    setDetalheId(i?.id ?? null);
+    setDetalheTab('visao');
+  };
+  const recorte = useRecorteDaUrl();
   const { data: incLig, isLoading: incLigLoading } = useIncidenteLigacoes(detalheId);
   const jurisdicaoInc = useJurisdicao() as any;
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -248,6 +266,31 @@ export default function Incidentes() {
     if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
     return 0;
   });
+
+  // A lista da área de trabalho é a da tabela: mesmos filtros, mesma ordem, mesmo recorte.
+  const listaDaArea = recorte.ids ? sortedIncidentes.filter((i) => recorte.ids!.has(i.id)) : sortedIncidentes;
+  const areaAberta = piloto && !!detalheIncidente;
+  const filtrosAtivos = [statusFilter, tipoFilter, criticidadeFilter].filter((v) => v !== 'todos').length + (searchTerm.trim() ? 1 : 0);
+  const areaEstava = useRef(false);
+  useLayoutEffect(() => {
+    if (areaAberta === areaEstava.current) return;
+    areaEstava.current = areaAberta;
+    const main = document.querySelector('main');
+    if (areaAberta) {
+      main?.scrollTo({ top: 0 });
+      document.querySelector<HTMLElement>('[data-detail-title]')?.focus({ preventScroll: true });
+      return;
+    }
+    // De volta à tabela: mesma posição, e o foco na linha de onde se saiu.
+    main?.scrollTo({ top: posicaoTabela.current });
+    const linha = ultimoAberto.current
+      ? Array.from(document.querySelectorAll<HTMLElement>(`[data-focus-id="${ultimoAberto.current}"]`)).find((el) => el.offsetParent !== null)
+      : undefined;
+    const destino = linha ?? document.querySelector<HTMLElement>('main h1');
+    if (destino && !linha && !destino.hasAttribute('tabindex')) destino.setAttribute('tabindex', '-1');
+    destino?.focus({ preventScroll: true });
+  }, [areaAberta]);
+  const Ficha = areaAberta ? RecordDetailPanel : RecordDetailDrawer;
 
   const handleEdit = (incidente: Incidente) => {
     setSelectedIncidente(incidente);
@@ -500,6 +543,7 @@ export default function Incidentes() {
 
   return (
     <div className="space-y-6">
+      <div className={cn('space-y-6', areaAberta && 'hidden')}>
       <PageHeader
         title={t('modules.incidentes.title')}
         description={t('modules.incidentes.description')}
@@ -606,9 +650,10 @@ export default function Incidentes() {
           />
         </CardContent>
       </Card>
+      </div>
 
       <ModuleBulkActionBar
-        selectedCount={selecionados.size}
+        selectedCount={areaAberta ? 0 : selecionados.size}
         busy={bulk.busy}
         statusOptions={['aberto', 'em_investigacao', 'contido', 'resolvido', 'fechado'].map((value) => ({ value, label: formatStatus(value) }))}
         onStatusChange={async (status) => {
@@ -629,8 +674,9 @@ export default function Incidentes() {
         onClear={() => setSelecionados(new Set())}
       />
 
-      <RecordDetailDrawer
-        open={!!detalheIncidente && !tratamentoDialogOpen && !evidenciaDialogOpen && !comunicacaoDialogOpen}
+      {(() => { const ficha = (
+      <Ficha
+        open={!!detalheIncidente && (areaAberta || (!tratamentoDialogOpen && !evidenciaDialogOpen && !comunicacaoDialogOpen))}
         onOpenChange={(o) => !o && setDetalheIncidente(null)}
         title={detalheIncidente?.titulo}
         eyebrow={t('sweepRiscos.incidentes.detailEyebrow')}
@@ -649,7 +695,7 @@ export default function Incidentes() {
         tab={detalheTab}
         onTabChange={setDetalheTab}
         actions={detalheIncidente ? (
-          <Button size="sm" onClick={() => { const i = detalheIncidente; setDetalheIncidente(null); handleEdit(i); }}>
+          <Button size="sm" onClick={() => { const i = detalheIncidente; if (!areaAberta) setDetalheIncidente(null); handleEdit(i); }}>
             <IconEdit className="mr-2 h-4 w-4" />
             {t('sweepRiscos.incidentes.actionEditar')}
           </Button>
@@ -686,7 +732,7 @@ export default function Incidentes() {
             ))}
           </div>
         ) : undefined}
-        {...recordNav(sortedIncidentes as Incidente[], detalheIncidente, setDetalheIncidente)}
+        {...recordNav((areaAberta ? listaDaArea : sortedIncidentes) as Incidente[], detalheIncidente, setDetalheIncidente)}
         kpis={detalheIncidente ? (() => {
           const aberto = detalheIncidente.data_resolucao ? null : diasDesde(detalheIncidente.data_deteccao || detalheIncidente.created_at);
           return [
@@ -739,6 +785,19 @@ export default function Incidentes() {
         updatedAt={(detalheIncidente as any)?.updated_at}
         createdAt={detalheIncidente?.created_at}
       />
+      );
+      return areaAberta ? (
+        <IncidentesAreaDeTrabalho
+          itens={listaDaArea as Incidente[]}
+          atualId={detalheId}
+          carregando={loading}
+          filtrosAtivos={filtrosAtivos}
+          onEscolher={(id) => { const i = (listaDaArea as Incidente[]).find((x) => x.id === id); if (i) setDetalheIncidente(i); }}
+          onVoltar={() => setDetalheIncidente(null)}
+        >
+          {ficha}
+        </IncidentesAreaDeTrabalho>
+      ) : ficha; })()}
 
       {/* Dialog de Comunicação - controlado pelo dropdown */}
       {selectedIncidente && (
