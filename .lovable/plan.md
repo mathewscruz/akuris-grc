@@ -100,26 +100,23 @@ Sugestões (sem mudar regra nem banco):
 - Auditorias concluídas com pendências: apenas sinalizo; bloquear seria mudança de regra.
 
 ## Testes de regressão
-- Painel: sem sobreposição em 1280, 768 e 390 px; alvos de clique; sem título genérico ao fechar.
-- Incidentes: filtros e cartões; lista x adicionar; cancelar preserva aba; contagem sobe após registrar tratamento; assistente não avança sem Título e marca pendências.
-- Solicitações: contadores com os dois estados; filtro por estado gravado; "Atendida" não devolve "concluída"; prazo em encerradas.
-- Gap Analysis: numeração igual; retorno à categoria.
-- Rótulos: nenhuma célula exportada com underscore.
-- Planos de Ação: cancelar sem editar não pede confirmação; editar pede.
-- Riscos: não avança sem probabilidade e impacto; finalização lista pendências; rascunho gravável; cartão indica rascunhos.
-- Licenças: Guardar vazio mostra pendências legíveis; cancelada fora de "Em dia" e sem alerta de renovação; cartão e filtro com o mesmo total.
-- Ativos: título da seção por tipo; trilha sem JSON; manutenção aparece na trilha.
+Um teste por regra, com dados fictícios:
+- Painel de detalhe sem sobreposição (1280, 768, 390 px), alvos de clique e sem título genérico ao fechar.
+- Incidentes: filtros, cartões, lista x adicionar, aba preservada, contagem imediata, assistente não avança sem Título.
+- Solicitações: contadores e filtros com os dois estados; "Atendida" não devolve "concluída"; prazo em encerradas.
+- Gap Analysis: numeração igual e retorno à categoria. Rótulos: nenhuma célula exportada com underscore.
+- Planos de Ação: cancelar sem editar não pede confirmação.
+- Riscos: etapa de avaliação, lista de pendências, rascunho gravável, indicação de rascunhos.
+- Licenças: Guardar vazio, cancelada fora de "Em dia" e sem alerta, cartão = filtro.
+- Ativos: título por tipo, trilha legível, manutenção na trilha.
 
 ## Detalhes técnicos
-- `RecordDetailDrawer`: linha `actionsBar`, retenção do último conteúdo enquanto `open=false`, `initialTab` opcional.
-- `Incidentes.tsx`: guardar só o id do detalhe e derivar de `incidentes`; `lib/metrics/incidentes.ts` com estado `tratamento` próprio (`isIncidenteEmCurso` inalterado).
-- `IncidenteDialog`: `canAdvance` do `WizardDialog` com `form.trigger`; `onInvalid` leva à primeira etapa com erro.
-- `lib/metrics/solicitacoes.ts` (novo): `isSolicitacaoEncerrada`, sem remapear `status`; usado em `Privacidade.tsx`, `useMinhasPendencias`, `KpiDrillDownDrawer`, `generateTemplatePDF`.
-- `CategorySidebar` ordenada por `ordem`; `GapAnalysisRequirementPage.voltar` preserva categoria e posição.
-- `formatStatus` nas células de enum de `generateTemplatePDF.ts` e das exportações de `ControlesContent`.
-- `PlanoAcaoDialog`: snapshot a partir dos valores do reset.
-- `RiscoFormWizard`: validação de etapa por campos não vazios; helper puro para pendências de finalização.
-- `LicencaDialog` com schema zod; `useLicencasStats` e alerta do detalhe ignoram `cancelada`; filtro com o mesmo predicado.
-- `AtivoFicha` título por `tipo`; `TrilhaAuditoriaAtivos` formata diffs e une `ativos_manutencoes` (por `empresa_id` + ativo).
-- Textos em pt e en via `t()`; consultas filtradas por `empresa_id`.
-- Sem sessão autenticada de teste: responsividade coberta por teste de componente.
+- `RecordDetailDrawer`: linha `actionsBar`, retenção do último conteúdo ao fechar, `initialTab`.
+- `Incidentes.tsx` guarda só o id do detalhe; `lib/metrics/incidentes.ts` ganha estado `tratamento`; `IncidenteDialog` usa `canAdvance` + `onInvalid`.
+- `lib/metrics/solicitacoes.ts` (novo): `isSolicitacaoEncerrada`, sem remapear `status`; usado em Privacidade, pendências, drill-down e relatório.
+- `CategorySidebar` por `ordem`; `GapAnalysisRequirementPage.voltar` preserva contexto.
+- `formatStatus` em `generateTemplatePDF.ts` e nas exportações de Controles.
+- `PlanoAcaoDialog`: snapshot dos valores do reset. `RiscoFormWizard`: helper puro de pendências.
+- `LicencaDialog` com zod; `useLicencasStats` e alerta ignoram `cancelada`.
+- `AtivoFicha` título por `tipo`; `TrilhaAuditoriaAtivos` formata diffs e une `ativos_manutencoes` por `empresa_id` + ativo.
+- Textos em pt e en via `t()`; sem sessão autenticada de teste, a responsividade é coberta por teste de componente.
