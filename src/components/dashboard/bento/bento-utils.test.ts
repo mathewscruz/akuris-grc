@@ -37,3 +37,19 @@ describe('regras do dashboard', () => {
     expect(s.map((p) => p.v)).toEqual([20, 50]);
   });
 });
+
+import { serieMensalConformidade } from './bento-utils';
+describe('conformidade mensal dos frameworks', () => {
+  it('mostra só meses com medição, com a última nota de cada framework, de 0 a 100', () => {
+    const serie = serieMensalConformidade([
+      { framework_id: 'a', score: 20, recorded_at: '2026-03-05T12:00:00Z' },
+      { framework_id: 'a', score: 40, recorded_at: '2026-03-20T12:00:00Z' },
+      { framework_id: 'b', score: 80, recorded_at: '2026-05-10T12:00:00Z' },
+      { framework_id: null, score: 99, recorded_at: '2026-06-10T12:00:00Z' },
+    ], 'pt-BR');
+    expect(serie).toEqual([{ label: 'Mar/26', v: 40 }, { label: 'Mai/26', v: 60 }]);
+  });
+  it('sem medições não devolve pontos', () => {
+    expect(serieMensalConformidade([], 'pt-BR')).toEqual([]);
+  });
+});

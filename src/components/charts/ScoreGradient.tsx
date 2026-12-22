@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, LabelList, CartesianGrid } from 'recharts';
 import { CHART_TOOLTIP_STYLE, CHART_FONT } from '@/lib/chart-tokens';
 
 const TEAL = 'hsl(var(--chart-teal))';
@@ -50,15 +50,19 @@ function UltimoPonto(props: any) {
 }
 
 /** Área de evolução do dashboard: linha em degradê, preenchimento suave, destaque no último ponto. */
-export function GradientScoreArea({ data, height = 128, domain, showTooltip, format = (n) => `${Math.round(n)}%`, tooltipLabel }: {
+export function GradientScoreArea({ data, height = 128, domain, showTooltip, format = (n) => `${Math.round(n)}%`, tooltipLabel, yTicks, showValues }: {
   data: { label: string; value: number }[]; height?: number; domain?: [number, number];
   showTooltip?: boolean; format?: (n: number) => string; tooltipLabel?: string;
+  /** Marcas visíveis do eixo vertical (ex.: [0, 50, 100]); sem elas o eixo fica oculto. */
+  yTicks?: number[];
+  /** Escreve o valor de cada ponto sobre a curva. */
+  showValues?: boolean;
 }) {
   const id = useId().replace(/:/g, '');
   return (
     <div className="w-full" style={{ height: `${height / 16}rem` }}>
       <ResponsiveContainer>
-        <AreaChart data={data} margin={{ top: 12, right: 10, left: 10, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: showValues ? 22 : 12, right: yTicks ? 16 : 10, left: yTicks ? 0 : 10, bottom: 0 }}>
           <defs>
             <linearGradient id={`area-${id}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={GREEN} stopOpacity={0.4} /><stop offset="100%" stopColor={GREEN} stopOpacity={0} />
@@ -68,10 +72,15 @@ export function GradientScoreArea({ data, height = 128, domain, showTooltip, for
             </linearGradient>
           </defs>
           <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={16} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />
-          {domain && <YAxis hide domain={domain} />}
+          {yTicks && <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />}
+          {(domain || yTicks) && <YAxis hide={!yTicks} domain={domain ?? [yTicks![0], yTicks![yTicks!.length - 1]]} ticks={yTicks} width={30} axisLine={false} tickLine={false}
+            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />}
           {showTooltip && <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v: number) => [format(v), tooltipLabel ?? '']} />}
           <Area type="monotone" dataKey="value" stroke={`url(#line-${id})`} strokeWidth={2} fill={`url(#area-${id})`}
-            dot={(p: any) => <UltimoPonto key={p.index} {...p} dataLength={data.length} />} activeDot={{ r: 5 }} animationDuration={1500} />
+            dot={(p: any) => <UltimoPonto key={p.index} {...p} dataLength={data.length} />} activeDot={{ r: 5 }} animationDuration={1500}>
+            {showValues && <LabelList dataKey="value" position="top" offset={10} formatter={(v: number) => format(v)}
+              style={{ fill: 'hsl(var(--foreground))', fontSize: CHART_FONT.label, fontWeight: 600 }} />}
+          </Area>
         </AreaChart>
       </ResponsiveContainer>
     </div>

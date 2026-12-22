@@ -59,3 +59,33 @@ export function serieSemanalConformidade(
     return { label, v: Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) };
   });
 }
+
+/**
+ * Série mensal da conformidade média dos frameworks (Gap Analysis). Só entram
+ * meses com pelo menos uma medição gravada; nesses meses vale a última nota
+ * conhecida de cada framework e depois a média entre eles. Meses sem medição
+ * ficam de fora — nada é estimado. Não é o histórico do índice operacional.
+ */
+export function serieMensalConformidade(
+  rows: { framework_id: string | null; score: number | string; recorded_at: string }[],
+  locale = 'pt-BR',
+): { label: string; v: number }[] {
+  const chave = (iso: string) => { const d = new Date(iso); return d.getFullYear() * 12 + d.getMonth(); };
+  const ordenadas = [...rows].filter((r) => r.framework_id && Number.isFinite(Number(r.score)))
+    .sort((a, b) => a.recorded_at.localeCompare(b.recorded_at));
+  const fmt = new Intl.DateTimeFormat(locale, { month: 'short' });
+  const atual = new Map<string, number>();
+  const saida: { label: string; v: number }[] = [];
+  ordenadas.forEach((r, i) => {
+    atual.set(r.framework_id!, Number(r.score));
+    const mes = chave(r.recorded_at);
+    if (i < ordenadas.length - 1 && chave(ordenadas[i + 1].recorded_at) === mes) return;
+    const vals = [...atual.values()];
+    const raw = fmt.format(new Date(Math.floor(mes / 12), mes % 12, 1)).replace('.', '');
+    saida.push({
+      label: `${raw.charAt(0).toUpperCase()}${raw.slice(1)}/${String(Math.floor(mes / 12)).slice(2)}`,
+      v: Math.max(0, Math.min(100, Math.round(vals.reduce((a, b) => a + b, 0) / vals.length))),
+    });
+  });
+  return saida;
+}

@@ -13,9 +13,9 @@ import { fetchActivities, type Activity } from '@/components/dashboard/RecentAct
 import { IconArrowUp, IconChartLine, IconFile, IconShield, IconCheck, IconWarning, IconMessage } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { BentoTile, BentoEmpty, CountUp, useMounted } from './BentoTile';
-import { diasAte, severidadeCelula, urgenciaContrato, serieSemanalConformidade, CONTRATO_VIGENTE } from './bento-utils';
+import { diasAte, severidadeCelula, urgenciaContrato, serieSemanalConformidade, serieMensalConformidade, CONTRATO_VIGENTE } from './bento-utils';
 import { FrameworkBadge } from '@/components/frameworks/FrameworkBadge';
-import { GradientScoreRing } from '@/components/charts/ScoreGradient';
+import { GradientScoreRing, GradientScoreArea } from '@/components/charts/ScoreGradient';
 
 const C = {
   good: 'hsl(var(--good))', success: 'hsl(var(--success))', danger: 'hsl(var(--destructive))',
@@ -30,8 +30,8 @@ export function IndiceTile({ delay }: { delay?: number }) {
   const { t, locale } = useLanguage();
   const m = useGrcMaturityScore();
   const empresaId = useAuth().profile?.empresa_id;
-  const { data: serie = [] } = useQuery({
-    queryKey: ['bento-indice-serie-semanal', empresaId, locale],
+  const { data: series } = useQuery({
+    queryKey: ['bento-indice-series-conformidade', empresaId, locale],
     enabled: !!empresaId,
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
@@ -40,9 +40,11 @@ export function IndiceTile({ delay }: { delay?: number }) {
         .select('framework_id, score, recorded_at').eq('empresa_id', empresaId!).gte('recorded_at', inicio.toISOString())
         .order('recorded_at').limit(5000);
       if (error) throw error;
-      return serieSemanalConformidade(data ?? [], locale);
+      return { semanal: serieSemanalConformidade(data ?? [], locale), mensal: serieMensalConformidade(data ?? [], locale) };
     },
   });
+  const serie = series?.semanal ?? [];
+  const mensal = series?.mensal ?? [];
   const delta = serie.length >= 2 ? serie[serie.length - 1].v - serie[Math.max(0, serie.length - 5)].v : null;
   const temDados = m.status !== 'no_data';
 
@@ -70,15 +72,22 @@ export function IndiceTile({ delay }: { delay?: number }) {
           </div>
           {/*
             O índice é calculado na hora a partir dos módulos e não fica guardado mês a mês.
-            A série que existe (histórico de conformidade dos frameworks) é outra medida,
-            por isso não é desenhada aqui como se fosse a evolução do índice.
+            O histórico que existe é o da conformidade dos frameworks (Gap Analysis); é esse
+            que se mostra, com o próprio nome, e nunca como evolução do índice.
           */}
-          <div role="note" className="mt-4 flex w-full shrink-0 items-start gap-3 rounded-lg border border-dashed border-border px-4 py-3">
-            <IconChartLine className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">{t('bento.index.historyUnavailable')}</p>
-              <p className="mt-1 text-sm leading-snug text-muted-foreground">{t('bento.index.historyMissing')}</p>
-            </div>
+          <div className="mt-4 w-full shrink-0">
+            <p className="text-sm font-medium text-foreground">{t('bento.index.trendTitle')}</p>
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{t('bento.index.trendNote')}</p>
+            {series && mensal.length === 0 ? (
+              <p role="note" className="mt-3 flex items-start gap-2 rounded-lg border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground">
+                <IconChartLine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{t('bento.index.trendEmpty')}
+              </p>
+            ) : mensal.length > 0 && (
+              <div className="mt-2" role="img" aria-label={`${t('bento.index.trendTitle')}: ${mensal.map((p) => `${p.label} ${p.v}`).join(', ')}`}>
+                <GradientScoreArea data={mensal.map((p) => ({ label: p.label, value: p.v }))} height={150}
+                  yTicks={[0, 50, 100]} showValues format={(n) => String(Math.round(n))} />
+              </div>
+            )}
           </div>
         </div>
       )}
