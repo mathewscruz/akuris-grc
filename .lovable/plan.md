@@ -1,95 +1,92 @@
-# Plano: experiência visual do Akuris (avaliação priorizada)
+# Plano: padronização da experiência visual do Akuris (sistema inteiro)
 
-Mantém a identidade atual (navy, roxo só em ação, DM Sans, AkurisPulse). Nada é implementado nem publicado até aprovação. Não altera dados, permissões nem regras de negócio.
+Preserva a identidade (navy, roxo só em ação, DM Sans, AkurisPulse) e o movimento refinado atual. Não altera dados, permissões, integrações nem regras de negócio. Nada é publicado.
 
 ## Como ler
 
-- **Observado**: relatado por você na revisão.
-- **Confirmado no código**: li o código nesta avaliação e a causa está lá.
-- **Hipótese**: causa provável, ainda não reproduzida; o primeiro passo é reproduzir.
-- **Já corrigido**: existe correção guardada; só falta revalidar na tela.
+- **Observado**: visto por você. **Confirmado no código**: li nesta avaliação. **Hipótese**: reproduzir antes de corrigir. **Por avaliar**: ainda não vi a tela em funcionamento.
+- Limite: não consigo entrar na área autenticada nesta sessão. Tudo abaixo vem da leitura do código das 51 telas; nenhuma animação, troca de tela ou integração foi vista a funcionar por mim.
 
-## Revalidação do que já foi tratado
+## Padrão único proposto (vale para todos os módulos)
 
-| Módulo / tela | Situação | Estado |
-|---|---|---|
-| Due Diligence > Gerir Perguntas / Templates | "Novo Template" piscava ao fechar a edição | Já corrigido (o diálogo mantém o registo e o modo ao fechar). Revalidar na tela. |
-| Privacidade > ROPA > Editar | "Novo Registo ROPA" piscava ao cancelar | Já corrigido (o registo selecionado não é limpo no fecho). Revalidar na tela. |
-| Contratos > Fornecedor → Contrato | Painéis vazios na transição | Já corrigido em parte (abre uma vez por navegação, abre o detalhe). Sua amostra não mostrou flash; causa original nunca reproduzida. Sem ação nova. |
-| Due Diligence > Fornecedores > Editar | Ao fechar, o registo em edição é limpo no mesmo instante | Confirmado no código: o título pode trocar para "Novo Fornecedor" durante a animação de fecho. Mesmo padrão dos casos acima, ainda não corrigido aqui. |
+1. **Números**: sempre o valor real, sem contagem intermédia, inclusive ao atualizar. Mudança de valor sinalizada por realce breve não numérico. Valor anterior mantido só durante atualização na mesma empresa; ao trocar de empresa, carregamento até chegar o novo valor.
+2. **Carregamento**: um só estilo (AkurisPulse e os esqueletos de página/módulo do sistema); sem blocos pulsantes feitos à mão.
+3. **Movimento**: só a escala existente (140 ms micro, 210 ms superfícies, 420 ms dados) e a mesma curva; "reduzir movimento" desliga tudo o que não é essencial.
+4. **Troca de tela**: entrada de página e de aba como hoje; entre níveis da mesma tela, a transição de superfície; movimentos encadeados, nunca sobrepostos.
+5. **Pop-ups e painéis**: conteúdo e título estáveis até sumirem; foco no primeiro campo ao abrir; ao fechar, foco na origem, ou na linha do registo, ou no título da lista se a origem não existir.
+6. **Listas**: filtrar, ordenar e paginar sem perder a posição; barra de filtros à vista.
+7. **Ações**: uma ação principal roxa por área; frequentes sempre visíveis; raras no menu "...", com nome "Ações de {registo}"; nenhuma ação removida.
+8. **Leitura**: texto informativo sem opacidade reduzida; contraste mínimo 4,5:1 nos dois temas.
+9. **Efeitos ao passar o rato**: um conjunto único (realce de superfície e borda); ampliações soltas alinhadas a ele.
 
-## Prioridade 1 — números e posição confiáveis
+## Componentes partilhados (onde uma correção vale para todos)
 
-### 1. Privacidade > indicadores do topo: total aparece 8 e depois 13
-- **Observado**: ao atualizar, "Total de dados" mostrou 8 e depois 13.
-- **Confirmado no código**: os cinco indicadores vêm de uma única leitura; não existe resultado parcial a caminho. Mas o número do indicador é animado, contando do valor anterior (zero na primeira vez) até o valor final em cerca de meio segundo. Num total de 13, a contagem passa por 8.
-- **Hipótese**: o "8" é um quadro intermédio dessa contagem, não um dado parcial. Hipótese alternativa a descartar: troca de empresa ativa durante a carga (há uma empresa com 8 registos nomeados e outra com 13).
-- **Proposta**: enquanto a leitura não termina, mostrar só o estado de carregamento do indicador; ao chegar o valor, exibi-lo diretamente, sem contagem. Manter a contagem animada apenas em mudanças posteriores provocadas pelo próprio utilizador, ou removê-la de vez nos indicadores de contagem (decisão sua, abaixo). Durante "Atualizar", manter o valor anterior com indicação discreta de atualização, sem voltar a zero.
-- **Alcance**: componente partilhado dos indicadores, logo vale para todos os módulos.
-- **Validar**: recarregar Privacidade e clicar em Atualizar com gravação de tela; nenhum número diferente do final deve aparecer. Repetir em Riscos e Contratos.
+| Componente | Usado em | Confirmado no código | Mudança |
+|---|---|---|---|
+| Indicadores do topo | 16 telas | Contagem numérica desde o valor anterior | Regra 1 |
+| Outras contagens animadas | 10 pontos (Dashboard, Gap Analysis, Projetos, Due Diligence, Privacidade, gráficos) | Mesma contagem | Regra 1, um a um |
+| Tabela e barra de filtros | 13 telas + listas internas | Nada manda ao topo; perda de posição é hipótese | Regra 6 |
+| Pop-up de formulário | 110 formulários | Sem regra de foco; título depende de cada tela | Regra 5 |
+| Painel de detalhe | 6 telas | Fecha e navega ao mesmo tempo nas ligações | Regras 4 e 5 |
+| Troca de página e abas | todas | Já uniforme e respeita reduzir movimento | Manter |
+| Botões | todas | "Contorno" e "secundário" idênticos | Regra 7 |
+| Selo de importação de integração | Ativos, Revisão de Acessos, Gap Analysis | Progresso medido | Só visual; por avaliar |
 
-### 2. Privacidade > ROPA: filtro leva a página ao topo
-- **Observado**: ao aplicar filtro, a página voltou ao topo.
-- **Confirmado no código**: os filtros do ROPA são locais e não mudam o endereço; a regra que reposiciona a página só atua em troca de endereço. Nada chama "ir ao topo" ao filtrar.
-- **Hipótese**: ao filtrar, a lista encolhe; a página fica mais curta que a posição atual e o navegador recua sozinho. Segunda hipótese: a lista é substituída momentaneamente por um estado vazio/carregamento mais baixo.
-- **Proposta**: reproduzir primeiro. Se confirmada a primeira, reservar a altura da área de resultados durante a troca e manter a barra de filtros visível no topo da área (fixa ao rolar), para que o filtro aplicado continue à vista. Não forçar posição quando o resultado realmente cabe numa tela.
-- **Alcance**: tabela e barra de filtros partilhadas (Privacidade, Documentos, Planos de Ação, Projetos).
-- **Validar**: rolar até o meio da lista, aplicar e limpar Status e Base legal; a barra de filtros deve permanecer no mesmo ponto da tela.
+Fora da escala de movimento (confirmado): 68 durações fixas e cerca de 10 efeitos de ampliação escritos à mão; 14 pop-ups e 6 painéis fora dos componentes partilhados.
 
-## Prioridade 2 — telas e pop-ups
+## Cobertura por módulo
 
-### 3. Título e conteúdo estáveis ao fechar
-- **Confirmado no código**: Due Diligence > Fornecedores limpa o registo no fecho. Em revisão anterior ficaram listados 14 formulários com padrão semelhante, não revalidados agora.
-- **Proposta**: aplicar a mesma correção já usada em Templates e ROPA (limpar só na próxima abertura). Revalidar os 14 antes de mexer; corrigir apenas os que ainda trocam de título.
-- **Validar**: abrir Editar e cancelar em cada tela; o título não muda até o painel sumir.
+| Módulo | Já no padrão | Divergência confirmada no código | Por avaliar na tela |
+|---|---|---|---|
+| Dashboard | Troca de página | Contagens próprias; dois carregamentos fora do padrão | Blocos, gráficos, atalhos para módulos |
+| Riscos e Aceite | Tabela, indicadores (Aceite) | Sem painel de detalhe partilhado; 5 pop-ups próprios | Matriz, abas, ligações a controlos |
+| Governança, Controles, Auditorias, Sistemas | Indicadores, tabela, painel (Sistemas) | Um carregamento fora do padrão | Trocas entre abas e ligações |
+| Gap Analysis | Página de requisito única | Lista e contagens próprias; 2 pop-ups próprios | Página de requisito, análise com IA, selo de integração |
+| Documentos | Indicadores, barra de filtros | Lista própria; 4 pop-ups próprios | Gerador de documentos, aprovações |
+| Planos de Ação | Indicadores, tabela, barra | Carregamento antigo na página | Kanban, painel |
+| Projetos | Indicadores | Vistas próprias; contagem em Métricas; 1 pop-up próprio | Lista, Kanban, Gantt, Calendário, Sprints |
+| Incidentes | Indicadores, tabela, painel | Nenhuma encontrada | Fluxo de tratamento |
+| Ativos, Licenças, Chaves | Indicadores, tabela, painel (2 de 3) | Ativos sem painel; 3 pop-ups próprios | Ficha, selo de integração |
+| Contratos | Indicadores, tabela, painel | 2 pop-ups próprios | Ligação fornecedor (sem flash na sua amostra) |
+| Due Diligence | Tabela, painel | Fornecedores troca título ao fechar; Templates com carregamento próprio; contagem no relatório | Avaliações, relatório, ligações |
+| Privacidade | Indicadores, tabela, painel | Jornada com carregamento antigo; níveis do ROPA sem transição; contagem na Jornada | 8 → 13 e filtro (hipóteses); ROPA já corrigido a revalidar |
+| Canal de Denúncias | Indicadores | 1 pop-up próprio | Painel do caso, mensagens |
+| Continuidade | Indicadores, tabela | Sem painel de detalhe | Planos, testes |
+| Revisão de Acessos | Indicadores, tabela | Sem painel de detalhe | Campanhas, selo de integração |
+| Contas Privilegiadas | Indicadores, tabela, painel | Nenhuma encontrada | Aprovações |
+| Relatórios | Indicadores | Carregamento antigo | Pré-visualização, agendamento |
+| Configurações e Admin | Tabelas, indicadores internos | 4 pop-ups próprios; 1 carregamento fora do padrão | Cartões de integração, ligar/desligar |
+| Sino, busca global, menu lateral | Troca de página | Não lidos nesta avaliação | Tudo |
+| Telas públicas (entrada, portais, respostas externas) | — | Resposta de avaliação com carregamento antigo | Tudo |
 
-### 4. Foco ao abrir e ao fechar
-- **Confirmado no código**: o invólucro partilhado dos pop-ups não define para onde o foco vai ao abrir nem ao fechar; fica o comportamento padrão.
-- **Hipótese**: em painéis abertos por menu "..." ou por ligação entre módulos, o foco pode não voltar ao elemento de origem.
-- **Proposta**: regra única no invólucro: ao abrir, foco no primeiro campo editável (ou no título, em painéis só de leitura); ao fechar, foco de volta ao botão ou linha de origem; Esc fecha, respeitando o aviso de alterações não guardadas que já existe.
-- **Validar**: só com teclado, abrir e fechar criação, edição e detalhe em Privacidade, Due Diligence e Contratos.
+## Execução por etapas
 
-### 5. Transições
-- **Confirmado no código**: pop-ups, painéis laterais e menus já partilham as mesmas animações e respeitam "reduzir movimento".
-- **Proposta**: sem mudança de estilo. Apenas garantir que o conteúdo não muda durante a animação de saída (item 3).
+0. **Reproduzir e revalidar**: 8 → 13 (contagem ou troca de empresa), filtro do ROPA (lista encolhe ou estado intermédio), sobreposição nas ligações; revalidar ROPA e Templates; conferir Fornecedores. O que não reproduzir não é corrigido e é relatado.
+1. **Componentes partilhados**: regras 1, 5 e 6 nos indicadores, pop-up, painel e tabela.
+2. **Alinhamento por módulo**, em ondas: (a) Privacidade, Due Diligence, Contratos; (b) Riscos, Governança, Gap Analysis, Documentos; (c) Planos de Ação, Projetos, Incidentes, Ativos; (d) Continuidade, Revisão de Acessos, Contas Privilegiadas, Denúncias, Relatórios; (e) Dashboard, Configurações, sino, busca e telas públicas. Em cada onda: avaliar a tela, corrigir só divergências do padrão, registar o que ficou.
+3. **Leitura e ações**: botões, menus "..." e contraste, tela a tela.
 
-## Prioridade 3 — consistência e leitura
+## Validação e regressões
 
-### 6. Hierarquia de botões
-- **Confirmado no código**: os estilos "contorno" e "secundário" são hoje idênticos; a ação principal dos pop-ups já é única e roxa.
-- **Hipótese**: em cabeçalhos de página com várias ações, há mais de um botão com o mesmo peso.
-- **Proposta**: uma ação principal por tela (roxa); as demais em contorno; ações raras no menu "..."; destrutivas só em vermelho dentro de confirmação. Levantar por tela antes de alterar e mexer apenas nos cabeçalhos fora da regra.
-- **Validar**: percorrer cabeçalhos de Privacidade, Due Diligence, Contratos, Riscos e Documentos; no máximo um botão roxo por área.
+- Por onda, gravação das trocas de tela, abertura e fecho de pop-ups, filtros e ligações entre módulos.
+- Matriz: tema claro e escuro; ecrã largo e telemóvel; movimento normal e reduzido; rato e só teclado.
+- Regras do padrão com teste automático nos componentes partilhados: número sem contagem, valor anterior só na mesma empresa, foco de retorno com alternativa.
+- Regressão: testes existentes dos componentes partilhados antes e depois de cada onda, mais conferência de uma tela de cada módulo que os usa.
+- Integrações: só o aspecto dos cartões e selos; nenhuma ligação, importação ou envio é acionado, e nada é dado como validado.
+- Verificação em páginas de verificação com os componentes reais e dados fictícios; a conferência nas telas reais fica com você, salvo acesso de teste.
+- 29 testes já falhavam antes em áreas não tocadas; ficam fora, mas serão comparados para não aumentar.
 
-### 7. Menus "..."
-- **Confirmado no código**: 33 telas usam o menu; quase todas já têm nome acessível. Em Projetos há dois menus e só um nome. A qualidade do nome (genérico "Ações" ou com o registo, por exemplo "Ações de ROPA-003") não foi conferida uma a uma.
-- **Proposta**: nome padrão "Ações de {registo}" em PT e EN, aplicado onde for genérico ou ausente; dica ao passar o rato igual ao nome.
-- **Validar**: leitor de ecrã ou inspeção de acessibilidade numa linha de cada módulo.
+## Decisões suas
 
-### 8. Contraste dos textos secundários
-- **Confirmado no código**: a cor secundária base é adequada no tema claro e escuro. Existem 17 usos com opacidade reduzida (60–80%) e alguns textos muito pequenos nos indicadores, que ficam abaixo do recomendado.
-- **Proposta**: remover a opacidade reduzida em texto informativo (manter só em decoração e marcas d'água); não alterar a paleta.
-- **Validar**: medir contraste (mínimo 4,5:1) nos dois temas em legendas de indicadores, dicas de campo e rodapés de tabela.
-
-## Ordem de execução
-
-1. Reproduzir itens 1 e 2 na tela e confirmar a hipótese.
-2. Corrigir itens 1 e 2 nos componentes partilhados.
-3. Itens 3 e 4 (fecho e foco).
-4. Itens 6, 7 e 8, por módulo: Privacidade, Due Diligence, Contratos, depois os restantes.
-5. Verificação visual nos dois temas e em telemóvel; publicação só a seu pedido.
-
-## Decisão em aberto
-
-- Indicadores do topo: retirar a contagem animada por completo, ou mantê-la apenas quando o valor muda depois de carregado. O plano assume a segunda opção.
+- Pop-ups próprios (14) e painéis próprios (6): migrar para os partilhados ou só alinhar comportamento. O plano assume só alinhar.
+- Módulos sem painel de detalhe (Riscos, Ativos, Continuidade, Revisão de Acessos): fora deste plano, por mudar o fluxo.
 
 ## Detalhes técnicos
 
-- Item 1: `AnimatedMetricValue` em `src/components/ui/stat-strip.tsx` parte de `previous = 0`; `Privacidade.tsx` passa `loading={isLoading}` e usa zeros como reserva. Proposta: primeiro valor sem animação (inicializar `previous` com o alvo) e sinal de atualização com `isFetching`.
-- Item 2: `RopaTab.tsx` usa `useState` para filtros; `useRouteScroll` (em `Layout`) só reage a `location.key`. Correção provável em `data-table.tsx`/`module-toolbar.tsx` (altura mínima durante a troca, barra `sticky`).
-- Item 3: `FornecedoresManager.handleOpenChange` chama `setEditingFornecedor(null)` e `resetForm()` no fecho; mover para a abertura.
-- Item 4: `dialog-shell.tsx` sem `onOpenAutoFocus`/`onCloseAutoFocus`.
-- Item 6: variantes `outline` e `secondary` iguais em `button.tsx`.
-- Item 8: `text-muted-foreground/60|70|75|80` e classes `band-muted`/`text-micro`.
-- Achado lateral: `stat-strip.tsx:313` tem a classe inválida `bg-white/10/80` (sem efeito visual; já acusada por um teste existente). Corrigir junto com o item 1.
-- Sem migração, sem alteração de banco. Textos novos em PT e EN.
+- Regra 1: `AnimatedMetricValue` (`stat-strip.tsx`) e usos em `executive-summary`, `AkurisCharts`, `KpiTiny`, `MetricasPanel`, `bento/*`, `RelatorioDoFornecedor`, `CentroPrivacidadeTab`, `AlertsDetailDialog`; realce via `akuris-data-refresh`; sinal de atualização com `isFetching`; chaves de leitura já incluem `empresaId` e não há `placeholderData`.
+- Regra 2: `Skeleton`/`animate-pulse` em `Privacidade`, `PlanosAcao`, `Relatorios`, `Assessment`, `TemplatesManager`, dashboard, governança, projetos, configurações.
+- Regra 3: classes `duration-200/300/500/700/1000` e `hover:scale-*` para as variáveis `--motion-*`.
+- Regras 4 e 5: `dialog-shell.tsx`, `RecordDetailDrawer` (`Link` + fecho), `PageTransition`, `FornecedoresManager.handleOpenChange`.
+- Regra 6: `data-table.tsx`, `module-toolbar.tsx`, `useRouteScroll`.
+- Regras 7 e 8: `button.tsx`, menus com `IconMore`, `text-muted-foreground/60–80`.
+- Lateral: classe inválida `bg-white/10/80` em `stat-strip.tsx:313`.
