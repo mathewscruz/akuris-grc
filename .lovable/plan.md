@@ -1,6 +1,6 @@
 # Correções do teste amostral do Akuris
 
-Nada será publicado e nenhum registro real será alterado. As correções são de tela e de leitura: sem mudança de banco, permissões ou integrações. Testes com dados fictícios.
+Nada será publicado nem alterado em registros reais. Correções só de tela e leitura: sem mudança de banco, permissões ou integrações. Testes com dados fictícios.
 
 ## O que a investigação confirmou
 
@@ -22,6 +22,10 @@ Nada será publicado e nenhum registro real será alterado. As correções são 
 | Risco: categoria e responsável só no fim | A finalização exige os quatro campos com mensagem genérica e sem marca nos campos |
 | Licenças 4 x 1 | Não é erro de dados: o cartão conta pela data (4 passaram); o filtro usa o status cadastrado (1 "vencida", 3 ainda "ativa") |
 | ROPA 5 x 1 grupo | Não é erro de dados: o cartão conta tratamentos ativos (5); a lista mostra ROPAs, e os 5 estão no grupo "sem ROPA" |
+| Nova Licença: erro bruto de banco | O formulário não valida nada; data de início vazia vai nula ao banco e a mensagem técnica é exibida |
+| Licença cancelada conta em "Em dia" e recomenda renovar | "Em dia" = total menos a vencer e vencidas, sem olhar o status; o alerta do detalhe olha só a data |
+| Ativo Software com seção "Hardware" | O título é fixo para todo ativo que não seja de nuvem |
+| Trilha: JSON e manutenção ausente | A trilha imprime os valores em formato técnico e lê apenas alterações do próprio ativo; manutenções não geram registro de auditoria |
 | "Riscos ativos" 55 → 56 | Conta todo risco não arquivado, rascunhos incluídos. Não encontrei regra que diga se é intencional |
 | Planos de Ação/Kanban | Indicadores do topo ignoram os filtros; "atrasado" substitui o status de execução na exibição |
 | Auditorias concluídas | Há auditorias concluídas com itens pendentes nos dados |
@@ -71,12 +75,20 @@ Portanto não converto nem renomeio:
 - "Riscos ativos": regra inalterada; o cartão mostra "inclui N rascunhos".
 - Detalhes de Riscos e Continuidade: carregamento no lugar de zeros provisórios.
 
-### 8. Licenças e ROPA (esclarecimento, sem mudar regra)
-- Licenças: cartão "Com data vencida"; marca "Venceu há N dias" ao lado da data; filtro "Com data vencida" que devolve o mesmo total do cartão. Status cadastrado intacto.
+### 8. Licenças, Ativos e ROPA
+Fatos corrigidos:
+- Nova Licença: nome e datas marcados e validados antes de gravar, com mensagem legível por campo; erros do banco deixam de aparecer crus.
+- "Em dia" e os cartões de prazo passam a considerar só licenças vigentes; canceladas ficam fora e são indicadas à parte. O detalhe de uma cancelada não recomenda renovação.
+- Ficha do ativo: título da seção conforme o tipo (Software, Hardware, Recurso).
+- Trilha: valores antigos e novos em lista "campo: valor" com rótulos, e nome do ativo no título.
 - ROPA: cartão "Tratamentos ativos", levando à lista de tratamentos.
 
+Sugestões (sem mudar regra nem banco):
+- Licenças: cartão "Com data vencida", marca "Venceu há N dias" e filtro com o mesmo total do cartão; status cadastrado intacto.
+- Trilha: mostrar as manutenções do ativo como eventos, lidas da lista de manutenções. Registrá-las na auditoria exigiria mudança no banco e fica fora deste plano.
+- Ficha de Software: rever quais campos fazem sentido para esse tipo, depois de eu listar os que hoje aparecem.
+
 ### 9. Demais melhorias
-- Nome do ativo no título da trilha.
 - Avaliação de requisito: aviso não bloqueante quando faltar justificativa ou evidência.
 - Auditoria concluída com itens pendentes mostra "Concluída · N itens pendentes".
 - Latência: medir a navegação nos módulos principais e relatar; só otimizo o que a medição apontar.
@@ -95,7 +107,8 @@ Portanto não converto nem renomeio:
 - Rótulos: nenhuma célula exportada com underscore.
 - Planos de Ação: cancelar sem editar não pede confirmação; editar pede.
 - Riscos: não avança sem probabilidade e impacto; finalização lista pendências; rascunho gravável; cartão indica rascunhos.
-- Licenças: cartão e filtro com o mesmo total.
+- Licenças: Guardar vazio mostra pendências legíveis; cancelada fora de "Em dia" e sem alerta de renovação; cartão e filtro com o mesmo total.
+- Ativos: título da seção por tipo; trilha sem JSON; manutenção aparece na trilha.
 
 ## Detalhes técnicos
 - `RecordDetailDrawer`: linha `actionsBar`, retenção do último conteúdo enquanto `open=false`, `initialTab` opcional.
@@ -106,6 +119,7 @@ Portanto não converto nem renomeio:
 - `formatStatus` nas células de enum de `generateTemplatePDF.ts` e das exportações de `ControlesContent`.
 - `PlanoAcaoDialog`: snapshot a partir dos valores do reset.
 - `RiscoFormWizard`: validação de etapa por campos não vazios; helper puro para pendências de finalização.
-- `AtivosLicencas.tsx`: filtro com o predicado de `useLicencasStats`.
-- Textos novos em pt e en via `t()`; consultas seguem filtradas por `empresa_id`.
-- Sessão autenticada de teste não existe neste projeto: responsividade coberta por teste de componente e Playwright em página isolada.
+- `LicencaDialog` com schema zod; `useLicencasStats` e alerta do detalhe ignoram `cancelada`; filtro com o mesmo predicado.
+- `AtivoFicha` título por `tipo`; `TrilhaAuditoriaAtivos` formata diffs e une `ativos_manutencoes` (por `empresa_id` + ativo).
+- Textos em pt e en via `t()`; consultas filtradas por `empresa_id`.
+- Sem sessão autenticada de teste: responsividade coberta por teste de componente.
