@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -64,9 +64,12 @@ beforeEach(() => {
   );
 });
 afterEach(() => vi.unstubAllGlobals());
-async function cardOf(name: string): Promise<HTMLElement> {
+async function cardOf(name: string, state?: string): Promise<HTMLElement> {
   await screen.findAllByRole("article");
-  const card = (await screen.findAllByRole("article")).find((a) => a.querySelector("h4")?.textContent === name);
+  const matching = () => screen.getAllByRole("article").find((a) =>
+    a.querySelector("h4")?.textContent === name && (!state || a.getAttribute("data-state") === state));
+  if (state) await waitFor(() => { if (!matching()) throw new Error(`card ${name} not found`); });
+  const card = matching();
   if (!card) throw new Error(`card ${name} not found`);
   return card;
 }
@@ -147,6 +150,46 @@ describe("collection connections", () => {
     const gw = await cardOf("Google Workspace");
     expect(gw).toHaveTextContent("Conectado");
     expect(screen.queryByText("Coleta completa")).toBeNull();
+  });
+  it.each([
+    { status: "pending", state: "pending", label: "Aguardando autorização" },
+    { status: "authorized", state: "connected", label: "Conectado" },
+    { status: "connected", state: "connected", label: "Conectado" },
+    { status: "partial", state: "attention", label: "Revisar" },
+    { status: "error", state: "error", label: "Falhou" },
+    { status: "paused", state: "paused", label: "Pausada" },
+  ] as const)("Microsoft $status is shown as $label", async ({ status, state, label }) => {
+    invoke.mockResolvedValue({
+      data: {
+        connections: [{ ...connection, provider: "microsoft", status, settings: {} }],
+        availability: { microsoft: true },
+        scheduler_ready: false,
+      },
+      error: null,
+    });
+    mount();
+    const card = await cardOf("Microsoft 365", state);
+    expect(card).toHaveAttribute("data-state", state);
+    expect(card).toHaveTextContent(label);
+    if (status === "pending" || status === "paused") expect(card).not.toHaveTextContent("Conectado");
+  });
+  it("continues Microsoft authorization on the same pending connection", async () => {
+    const popup = { closed: false, close: vi.fn(), location: { href: "" } };
+    vi.stubGlobal("open", vi.fn(() => popup));
+    const pending = { ...connection, provider: "microsoft", status: "pending" as const, settings: {} };
+    invoke.mockImplementation(async (_name: string, options: { body: { action: string } }) => {
+      if (options.body.action === "start") {
+        return { data: { authorize_url: "https://login.microsoftonline.com/organizations/v2.0/adminconsent?state=teste" }, error: null };
+      }
+      return { data: { connections: [pending], availability: { microsoft: true }, scheduler_ready: false }, error: null };
+    });
+    mount();
+    const card = await cardOf("Microsoft 365", "pending");
+    fireEvent.click(within(card).getByRole("button", { name: "Continuar no fornecedor" }));
+    await waitFor(() => expect(invoke.mock.calls.some(([, options]) => options.body.action === "start")).toBe(true));
+    const start = invoke.mock.calls.find(([, options]) => options.body.action === "start")![1];
+    expect(start.body).toMatchObject({ action: "start", connection_id: pending.id });
+    await waitFor(() => expect(popup.location.href).toContain("login.microsoftonline.com"));
   });
   it("failures do not look like an empty successful account", async () => {
     invoke.mockResolvedValue({

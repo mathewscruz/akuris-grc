@@ -2,12 +2,14 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
 
-export type IntegrationState = "disconnected" | "connected" | "attention" | "error" | "unavailable";
+export type IntegrationState = "disconnected" | "pending" | "connected" | "attention" | "error" | "paused" | "unavailable";
 
 const DOT: Record<string, string> = {
   connected: "bg-success",
+  pending: "bg-warning",
   attention: "bg-warning",
   error: "bg-destructive",
+  paused: "bg-muted-foreground/50",
 };
 
 /** The single place a card shows its connection status: label and dot follow the state. */
@@ -17,9 +19,11 @@ export function IntegrationStatusButton({
   const { t } = useLanguage();
   const label = {
     disconnected: t("collectionHub.connect"),
+    pending: t("collectionHub.status.pending"),
     connected: t("collectionHub.conectadas.conectado"),
     attention: t("collectionHub.btnReview"),
     error: t("collectionHub.btnFix"),
+    paused: t("collectionHub.status.paused"),
     unavailable: t("collectionHub.comingSoon"),
   }[state];
   return (

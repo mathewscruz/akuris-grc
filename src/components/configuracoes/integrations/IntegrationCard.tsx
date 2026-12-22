@@ -7,16 +7,20 @@ import type { IntegrationState } from "./IntegrationStatusButton";
 
 const BAND: Record<IntegrationState, string> = {
   connected: "bg-success",
+  pending: "bg-warning",
   attention: "bg-warning",
   error: "bg-destructive",
+  paused: "bg-border",
   disconnected: "bg-border",
   unavailable: "bg-border",
 };
 
 const DOT: Record<IntegrationState, string> = {
   connected: "bg-success",
+  pending: "bg-warning",
   attention: "bg-warning",
   error: "bg-destructive",
+  paused: "bg-muted-foreground/50",
   disconnected: "bg-muted-foreground/50",
   unavailable: "bg-muted-foreground/30",
 };
@@ -31,8 +35,10 @@ export function IntegrationCard({
   const { t } = useLanguage();
   const label = {
     connected: t("collectionHub.conectadas.conectado"),
+    pending: t("collectionHub.status.pending"),
     attention: t("collectionHub.btnReview"),
     error: t("collectionHub.cardFailed"),
+    paused: t("collectionHub.status.paused"),
     disconnected: t("collectionHub.cardNotConnected"),
     unavailable: t("collectionHub.comingSoon"),
   }[state];

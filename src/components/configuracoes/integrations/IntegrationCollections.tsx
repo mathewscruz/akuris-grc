@@ -233,15 +233,20 @@ function AvailableIntegrationCollections({ empresaId, extraCards, toolbar }: { e
   ).filter((p) =>
     matches(`${p.name} ${t(`collectionHub.family.${p.family}`)}`),
   );
-  // One card per tool; its button carries the status of the tool's connection.
+  // One card per tool; its label must describe the real authorization stage.
   const stateOf = (p: CollectionProvider): { state: IntegrationState; conn?: CollectionConnection } => {
     const list = connections.filter((c) => c.provider === p);
     const conn = list.find((c) => c.status === "error") ?? list.find(connectionNeedsAttention) ?? list[0];
-    if (conn) {
-      const state = conn.status === "error" ? "error" : connectionNeedsAttention(conn) ? "attention" : "connected";
-      return { state, conn };
+    if (!conn) return { state: query.data?.availability[p] === true ? "disconnected" : "unavailable" };
+    switch (conn.status) {
+      case "pending": return { state: "pending", conn };
+      case "paused": return { state: "paused", conn };
+      case "error": return { state: "error", conn };
+      case "partial": return { state: "attention", conn };
+      case "authorized":
+      case "connected":
+        return { state: connectionNeedsAttention(conn) ? "attention" : "connected", conn };
     }
-    return { state: query.data?.availability[p] === true ? "disconnected" : "unavailable" };
   };
   const ordered = [...providers].sort((a, b) => {
     const ra = stateOf(a.id).conn ? 0 : 1, rb = stateOf(b.id).conn ? 0 : 1;
@@ -1277,8 +1282,10 @@ function ConnectionActions({ connection, state, reload, extra }: {
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {(state === "error" || needsReauth) && connection.provider !== "aws" && connection.provider !== "github" && (
-        <Button size="sm" onClick={() => void reconnect()}>{t(needsReauth ? "collectionHub.cloudIdentity.reauthorize" : "collectionHub.reconnect")}</Button>
+      {(state === "error" || needsReauth || connection.status === "pending") && connection.provider !== "aws" && connection.provider !== "github" && (
+        <Button size="sm" onClick={() => void reconnect()}>
+          {t(connection.status === "pending" ? "collectionHub.authorizedLink" : needsReauth ? "collectionHub.cloudIdentity.reauthorize" : "collectionHub.reconnect")}
+        </Button>
       )}
       <Button size="sm" variant="outline" onClick={() => void openConfirm()}>{t("collectionHub.disconnect")}</Button>
       {extra}

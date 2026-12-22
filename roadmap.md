@@ -1,5 +1,9 @@
 # Roadmap
 
+## Integrações
+- [x] Corrigir o cartão Microsoft para distinguir autorização pendente, conexão ativa e pausa
+- [x] Testar todos os estados do cartão e a continuação da autorização na mesma conexão
+
 ## Canal de denúncias LEIRIDIESEL
 - [x] Configurar Portugal, via externa, proteção contra retaliação e nome curto
 - [x] Validar checklist e páginas públicas após a configuração
