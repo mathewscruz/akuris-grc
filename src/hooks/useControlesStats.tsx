@@ -22,6 +22,7 @@ interface ControlesStats {
   /** null = ainda não há testes de controlo registados. */
   efetividade: number | null;
   controlesTestados: number;
+  controlesComUltimoNaoAplicavel: number;
   percentualPreventivos: number | null;
 }
 
@@ -54,6 +55,7 @@ export const useControlesStats = () => {
         ...contarControles(controles),
         efetividade: efetividade.percentual,
         controlesTestados: efetividade.controlesTestados,
+        controlesComUltimoNaoAplicavel: efetividade.controlesComUltimoNaoAplicavel,
         percentualPreventivos: preventivos.percentual,
       };
     },

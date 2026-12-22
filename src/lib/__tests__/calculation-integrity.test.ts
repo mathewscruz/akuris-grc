@@ -29,7 +29,7 @@ describe('calculation integrity — hand-calculated cases', () => {
       {controle_id:'a',data_teste:'2026-02-01',resultado:'ineficaz'},
       {controle_id:'deleted',data_teste:'2026-03-01',resultado:'eficaz'},
     ]);
-    expect(r).toEqual({ percentual: 0, controlesTestados: 1, totalControles: 1, testes: 2 });
+    expect(r).toEqual({ percentual: 0, controlesTestados: 1, controlesComUltimoNaoAplicavel: 0, totalControles: 1, testes: 2 });
     expect(efetividadeControles([], []).percentual).toBeNull();
   });
   it('compares each framework against its latest pre-cutoff snapshot, not all observations', () => {

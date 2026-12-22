@@ -604,7 +604,7 @@ export default function ControlesContent({ actionsSlot, headerSearch, onHeaderSe
               : undefined,
             target: 100,
             direction: 'higher-is-better',
-            breakdown: stats?.total ? [{ label: t('experience.stripTested'), value: stats?.controlesTestados ?? 0, tone: 'low' }, { label: t('experience.stripUntested'), value: Math.max(0, stats.total - (stats?.controlesTestados ?? 0)), tone: 'rest' }] : [],
+            breakdown: stats?.total ? [{ label: t('experience.stripTested'), value: stats?.controlesTestados ?? 0, tone: 'low' }, { label: t('experience.stripLastNotApplicable'), value: stats?.controlesComUltimoNaoAplicavel ?? 0, tone: 'muted' }, { label: t('experience.stripUntested'), value: Math.max(0, stats.total - (stats?.controlesTestados ?? 0) - (stats?.controlesComUltimoNaoAplicavel ?? 0)), tone: 'rest' }] : [],
             drillDown: 'controles_testados',
           },
           {

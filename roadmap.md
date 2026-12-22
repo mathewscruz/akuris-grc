@@ -45,3 +45,7 @@
 - [ ] Distinguir residual avaliado de residual herdado — precisa de campo novo no banco, aguarda autorização
 - [ ] Conferir 14 outros formulários que podem mostrar o mesmo "branco ao fechar" — aguarda decisão de incluir na próxima rodada
 - [ ] Decisões pendentes: equivalência dos estados de Solicitações, rascunhos em "Riscos ativos", escopo do cartão ROPA
+
+## Cobertura de testes de controles
+- [x] Cartão explica o que conta e separa "Último teste não aplicável" de "Sem teste"
+- [ ] Decisões de regra pendentes: rascunhos contam? inativos no total? último "Não aplicável" tira o controle dos testados?

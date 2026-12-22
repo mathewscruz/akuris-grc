@@ -67,6 +67,8 @@ export interface EfetividadeControles {
   /** null = sem dados. Nunca inventamos 0% nem uma proporção de tipos. */
   percentual: number | null;
   controlesTestados: number;
+  /** Controles cujo último teste não tem resultado conclusivo (ex.: não aplicável). */
+  controlesComUltimoNaoAplicavel: number;
   totalControles: number;
   testes: number;
 }
@@ -97,6 +99,7 @@ export const efetividadeControles = (
       ? Math.round(avaliados.reduce((a, t) => a + PESO[resultadoTeste(t)], 0) / avaliados.length)
       : null,
     controlesTestados: avaliados.length,
+    controlesComUltimoNaoAplicavel: ultimos.size - avaliados.length,
     totalControles: lista.length,
     testes: doEscopo.length,
   };
