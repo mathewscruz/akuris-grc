@@ -1,6 +1,6 @@
 # Plano: padronização da experiência visual do Akuris (sistema inteiro)
 
-Preserva a identidade (navy, roxo só em ação, DM Sans, AkurisPulse) e o movimento refinado atual. Não altera dados, permissões, integrações nem regras de negócio. Nada é publicado.
+Preserva a identidade e o movimento refinado atual. Não altera dados, permissões, integrações nem regras de negócio. Nada é publicado.
 
 ## Como ler
 
@@ -85,10 +85,9 @@ Fora da escala (confirmado): 68 durações fixas, cerca de 10 ampliações à m�
 
 - Regra 1: `AnimatedMetricValue` (`stat-strip.tsx`) e usos em `executive-summary`, `AkurisCharts`, `KpiTiny`, `MetricasPanel`, `bento/*`, `RelatorioDoFornecedor`, `CentroPrivacidadeTab`, `AlertsDetailDialog`; realce via `akuris-data-refresh`; sinal de atualização com `isFetching`; chaves de leitura já incluem `empresaId` e não há `placeholderData`.
 - Regra 2: `Skeleton`/`animate-pulse` em `Privacidade`, `PlanosAcao`, `Relatorios`, `Assessment`, `TemplatesManager`, dashboard, governança, projetos, configurações.
-- Regra 3: classes `duration-200/300/500/700/1000` e `hover:scale-*` para as variáveis `--motion-*`.
+- Regra 3: `duration-*` e `hover:scale-*` para `--motion-*`.
 - Regras 4 e 5: `dialog-shell.tsx`, `RecordDetailDrawer` (`Link` + fecho), `PageTransition`, `FornecedoresManager.handleOpenChange`.
 - Regra 6: `data-table.tsx`, `module-toolbar.tsx`, `useRouteScroll`; `table.tsx` (invólucro `overflow-auto` sem `tabIndex`/rótulo) e `RelatorioPreviewDialog` (invólucro duplicado).
 - Regra 10: `IntegrationHub` (leitura própria + `extraCards`) e `IntegrationCollections` (`query.isPending`, `ordered`); aguardar as duas antes de desenhar a grelha, sem tocar em `stateOf` nem nas conexões.
 - Dashboard: `CountUp` em `bento/BentoTile.tsx` (900 ms desde zero).
-- Regras 7 e 8: `button.tsx`, menus com `IconMore`, `text-muted-foreground/60–80`.
-- Lateral: classe inválida `bg-white/10/80` em `stat-strip.tsx:313`.
+- Regras 7 e 8: `button.tsx`, menus `IconMore`, `text-muted-foreground/60–80`; classe inválida em `stat-strip.tsx:313`.
