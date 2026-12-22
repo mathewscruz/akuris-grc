@@ -69,3 +69,8 @@
 - [x] Indicadores esclarecem que contam registros, sem exigir resultado ou exercício real; regra e registro fictício preservados
 
 - [x] Contratos: pendências do assistente junto aos campos e listadas em conjunto; ligação fornecedor → contrato abre o detalhe uma só vez por navegação (causa do flash vazio não reproduzida — conferir no aplicativo).
+
+## Privacidade — revalidação do registo de dados pessoais
+- [x] Campos obrigatórios revalidam avisos já visíveis ao serem corrigidos, em criação e edição, sem mudar as regras
+- [x] Mensagens associadas aos campos e seletores; preservada a dependência entre Categoria legal e Base legal
+- [x] Compilação sem erros; sem testes, navegador, alterações de registos ou publicação, conforme solicitado

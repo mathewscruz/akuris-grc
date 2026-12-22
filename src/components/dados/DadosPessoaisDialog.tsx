@@ -103,14 +103,52 @@ export function DadosPessoaisDialog({
    * registo, e a primeira versão apagava a base gravada só por abrir a
    * biometria para revisão. No handler não há essa ambiguidade.
    */
+  type CampoObrigatorio =
+    | "nome"
+    | "categoria_dados"
+    | "tipo_dados"
+    | "sensibilidade"
+    | "finalidade_tratamento"
+    | "base_legal";
+
+  const erroObrigatorio = (campo: CampoObrigatorio, valor: string) => {
+    const preenchido =
+      campo === "nome" || campo === "finalidade_tratamento"
+        ? Boolean(valor.trim())
+        : Boolean(valor);
+    return preenchido
+      ? undefined
+      : t("dadosDashboard.dadosPessoaisDialog.requiredField");
+  };
+
+  const revalidarErrosVisiveis = (
+    valores: Partial<Record<CampoObrigatorio, string>>,
+  ) => {
+    setErrors((atuais) => {
+      const novos = { ...atuais };
+      for (const campo of Object.keys(valores) as CampoObrigatorio[]) {
+        if (!atuais[campo]) continue;
+        const erro = erroObrigatorio(campo, valores[campo]!);
+        if (erro) novos[campo] = erro;
+        else delete novos[campo];
+      }
+      return novos;
+    });
+  };
+
+  const atualizarObrigatorio = (campo: CampoObrigatorio, valor: string) => {
+    setFormData((atual) => ({ ...atual, [campo]: valor }));
+    revalidarErrosVisiveis({ [campo]: valor });
+  };
+
   const trocarTipoDados = (valor: string) => {
     const permitidas = jurisdicao.basesLegais(valor).map((b) => b.key);
-    setFormData((f) => ({
-      ...f,
-      tipo_dados: valor,
-      base_legal:
-        f.base_legal && !permitidas.includes(f.base_legal) ? "" : f.base_legal,
-    }));
+    const baseLegal =
+      formData.base_legal && !permitidas.includes(formData.base_legal)
+        ? ""
+        : formData.base_legal;
+    setFormData((f) => ({ ...f, tipo_dados: valor, base_legal: baseLegal }));
+    revalidarErrosVisiveis({ tipo_dados: valor, base_legal: baseLegal });
   };
 
   useEffect(() => {
@@ -137,19 +175,17 @@ export function DadosPessoaisDialog({
 
   const validarEtapa = (numero: number) => {
     const novos: Record<string, string> = {};
-    const obrigatorio = t("dadosDashboard.dadosPessoaisDialog.requiredField");
-
-    if (numero === 1) {
-      if (!formData.nome.trim()) novos.nome = obrigatorio;
-      if (!formData.categoria_dados) novos.categoria_dados = obrigatorio;
-      if (!formData.tipo_dados) novos.tipo_dados = obrigatorio;
-      if (!formData.sensibilidade) novos.sensibilidade = obrigatorio;
-    }
-    if (numero === 2 && !formData.finalidade_tratamento.trim()) {
-      novos.finalidade_tratamento = obrigatorio;
-    }
-    if (numero === 3 && !formData.base_legal) {
-      novos.base_legal = obrigatorio;
+    const campos: CampoObrigatorio[] =
+      numero === 1
+        ? ["nome", "categoria_dados", "tipo_dados", "sensibilidade"]
+        : numero === 2
+          ? ["finalidade_tratamento"]
+          : numero === 3
+            ? ["base_legal"]
+            : [];
+    for (const campo of campos) {
+      const erro = erroObrigatorio(campo, formData[campo]);
+      if (erro) novos[campo] = erro;
     }
 
     setErrors(novos);
@@ -322,16 +358,20 @@ export function DadosPessoaisDialog({
                 </Label>
                 <Input
                   id="nome"
+                  aria-invalid={Boolean(errors.nome)}
+                  aria-describedby={errors.nome ? "nome-erro" : undefined}
                   value={formData.nome}
                   onChange={(e) =>
-                    setFormData({ ...formData, nome: e.target.value })
+                    atualizarObrigatorio("nome", e.target.value)
                   }
                   placeholder={t(
                     "dadosDashboard.dadosPessoaisDialog.placeholderNome",
                   )}
                 />
                 {errors.nome && (
-                  <p className="text-xs text-destructive">{errors.nome}</p>
+                  <p id="nome-erro" role="alert" className="text-xs text-destructive">
+                    {errors.nome}
+                  </p>
                 )}
               </div>
               <div className="space-y-2">
@@ -341,10 +381,14 @@ export function DadosPessoaisDialog({
                 <Select
                   value={formData.categoria_dados}
                   onValueChange={(value) =>
-                    setFormData({ ...formData, categoria_dados: value })
+                    atualizarObrigatorio("categoria_dados", value)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger
+                    id="categoria_dados"
+                    aria-invalid={Boolean(errors.categoria_dados)}
+                    aria-describedby={errors.categoria_dados ? "categoria_dados-erro" : undefined}
+                  >
                     <SelectValue
                       placeholder={t(
                         "dadosDashboard.dadosPessoaisDialog.placeholderCategoria",
@@ -394,7 +438,7 @@ export function DadosPessoaisDialog({
                   </SelectContent>
                 </Select>
                 {errors.categoria_dados && (
-                  <p className="text-xs text-destructive">
+                  <p id="categoria_dados-erro" role="alert" className="text-xs text-destructive">
                     {errors.categoria_dados}
                   </p>
                 )}
@@ -410,7 +454,11 @@ export function DadosPessoaisDialog({
                   value={formData.tipo_dados}
                   onValueChange={trocarTipoDados}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger
+                    id="tipo_dados"
+                    aria-invalid={Boolean(errors.tipo_dados)}
+                    aria-describedby={errors.tipo_dados ? "tipo_dados-erro" : undefined}
+                  >
                     <SelectValue
                       placeholder={t(
                         "dadosDashboard.dadosPessoaisDialog.placeholderTipoDados",
@@ -427,7 +475,7 @@ export function DadosPessoaisDialog({
                   </SelectContent>
                 </Select>
                 {errors.tipo_dados && (
-                  <p className="text-xs text-destructive">
+                  <p id="tipo_dados-erro" role="alert" className="text-xs text-destructive">
                     {errors.tipo_dados}
                   </p>
                 )}
@@ -439,10 +487,14 @@ export function DadosPessoaisDialog({
                 <Select
                   value={formData.sensibilidade}
                   onValueChange={(value) =>
-                    setFormData({ ...formData, sensibilidade: value })
+                    atualizarObrigatorio("sensibilidade", value)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger
+                    id="sensibilidade"
+                    aria-invalid={Boolean(errors.sensibilidade)}
+                    aria-describedby={errors.sensibilidade ? "sensibilidade-erro" : undefined}
+                  >
                     <SelectValue
                       placeholder={t(
                         "dadosDashboard.dadosPessoaisDialog.placeholderSensibilidade",
@@ -468,7 +520,7 @@ export function DadosPessoaisDialog({
                   </SelectContent>
                 </Select>
                 {errors.sensibilidade && (
-                  <p className="text-xs text-destructive">
+                  <p id="sensibilidade-erro" role="alert" className="text-xs text-destructive">
                     {errors.sensibilidade}
                   </p>
                 )}
@@ -662,19 +714,18 @@ export function DadosPessoaisDialog({
               </Label>
               <Textarea
                 id="finalidade_tratamento"
+                aria-invalid={Boolean(errors.finalidade_tratamento)}
+                aria-describedby={errors.finalidade_tratamento ? "finalidade_tratamento-erro" : undefined}
                 value={formData.finalidade_tratamento}
                 onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    finalidade_tratamento: e.target.value,
-                  })
+                  atualizarObrigatorio("finalidade_tratamento", e.target.value)
                 }
                 placeholder={t(
                   "dadosDashboard.dadosPessoaisDialog.placeholderFinalidadeTratamento",
                 )}
               />
               {errors.finalidade_tratamento && (
-                <p className="text-xs text-destructive">
+                <p id="finalidade_tratamento-erro" role="alert" className="text-xs text-destructive">
                   {errors.finalidade_tratamento}
                 </p>
               )}
@@ -695,10 +746,14 @@ export function DadosPessoaisDialog({
                 <Select
                   value={formData.base_legal}
                   onValueChange={(value) =>
-                    setFormData({ ...formData, base_legal: value })
+                    atualizarObrigatorio("base_legal", value)
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger
+                    id="base_legal"
+                    aria-invalid={Boolean(errors.base_legal)}
+                    aria-describedby={errors.base_legal ? "base_legal-erro" : undefined}
+                  >
                     <SelectValue
                       placeholder={t(
                         "dadosDashboard.dadosPessoaisDialog.placeholderBaseLegal",
@@ -714,7 +769,7 @@ export function DadosPessoaisDialog({
                   </SelectContent>
                 </Select>
                 {errors.base_legal && (
-                  <p className="text-xs text-destructive">
+                  <p id="base_legal-erro" role="alert" className="text-xs text-destructive">
                     {errors.base_legal}
                   </p>
                 )}
