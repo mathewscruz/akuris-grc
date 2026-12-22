@@ -48,7 +48,7 @@ const SINAIS: { chave: string; padroes: RegExp[] }[] = [
   { chave: 'exercicio_direitos', padroes: [/exerc[ií]cio\s+regular\s+de\s+direitos/i, /processo\s+judicial/i] },
   { chave: 'protecao_vida', padroes: [/prote[cç][aã]o\s+d[ao]\s+vida/i, /incolumidade\s+f[ií]sica/i] },
   { chave: 'tutela_saude', padroes: [/tutela\s+d[ao]\s+sa[uú]de/i] },
-  { chave: 'protecao_credito', padroes: [/prote[cç][aã]o\s+ao\s+cr[eé]dito/i] },
+  { chave: 'protecao_credito', padroes: [/prote[cç][aã]o\s+(?:ao|do|de)\s+cr[eé]dito/i] },
   { chave: 'prevencao_fraude', padroes: [/preven[cç][aã]o\s+[aà]\s+fraude/i] },
   { chave: 'politicas_publicas', padroes: [/pol[ií]ticas\s+p[uú]blicas/i] },
   { chave: 'interesse_publico', padroes: [/interesse\s+p[uú]blico/i] },
