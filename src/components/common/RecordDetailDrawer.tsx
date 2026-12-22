@@ -173,11 +173,12 @@ function RecordDetailView({
     ...(createdAt ? [{ date: createdAt, title: t('detalheRegisto.eventoCriado'), detail: createdBy || undefined }] : []),
   ].sort((a, b) => (a.date < b.date ? 1 : -1));
 
+  const tituloRef = useRef<HTMLHeadingElement>(null);
   const eyebrowText = [eyebrow, code].filter(Boolean).join(' · ');
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col bg-surface-1 p-0 sm:max-w-2xl">
+      <SheetContent side="right" className="flex w-full flex-col bg-surface-1 p-0 sm:max-w-2xl" onOpenAutoFocus={(event) => { event.preventDefault(); tituloRef.current?.focus({ preventScroll: true }); }}>
         <SheetHeader className="space-y-0 border-b border-border/70 bg-popover px-5 pb-4 pt-5 text-left sm:px-6 sm:pt-6">
           <div className="flex flex-wrap items-start gap-x-3 gap-y-2 pr-10">
             {Icon && (
@@ -189,7 +190,7 @@ function RecordDetailView({
               {eyebrowText && (
                 <p className="mb-1 truncate text-micro font-semibold uppercase tracking-[0.11em] text-muted-foreground">{eyebrowText}</p>
               )}
-              <SheetTitle className="break-words text-xl leading-tight">{title || t('detalheRegisto.titulo')}</SheetTitle>
+              <SheetTitle ref={tituloRef} tabIndex={-1} className="break-words text-xl leading-tight focus:outline-none">{title || t('detalheRegisto.titulo')}</SheetTitle>
               {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
             </div>
             {(actions || onPrev || onNext) && (

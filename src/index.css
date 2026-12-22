@@ -707,6 +707,12 @@ input:-webkit-autofill:focus {
     }
   }
 
+  /* Tabela mais larga que a área: a borda esmaece onde há mais colunas. */
+  .akuris-table-scroll[data-scroll-x="start"] { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+  .akuris-table-scroll[data-scroll-x="end"] { mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
+  .akuris-table-scroll[data-scroll-x="middle"] { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
+  .akuris-table-scroll:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -2px; }
+
   /* Uma atualização de busca/filtro não corta a tabela no mesmo frame. */
   .akuris-data-refresh {
     animation: akuris-data-refresh var(--motion-surface) var(--motion-ease) both;

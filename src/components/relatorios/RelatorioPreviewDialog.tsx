@@ -70,8 +70,8 @@ export function RelatorioPreviewDialog({ open, onOpenChange, relatorio, empresaI
                       </div>
                     )}
                     {section.tableHeaders && section.tableRows && (
-                      <div className="rounded-md border overflow-auto">
-                        <Table>
+                      <div className="rounded-md border overflow-hidden">
+                        <Table containerClassName="max-h-[60vh]">
                           <TableHeader>
                             <TableRow>
                               {section.tableHeaders.map((h: string, hi: number) => (

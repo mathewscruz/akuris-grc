@@ -131,6 +131,8 @@ interface StatStripProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Tabela do módulo: o cartão de TOTAL ganha o mini gráfico com o total acumulado real. */
   serieTabela?: TabelaSerie
   loading?: boolean
+  /** Nova leitura em curso com valores da MESMA empresa ainda à vista. */
+  refreshing?: boolean
   error?: boolean
   /** Módulo que define o desenho de fundo da faixa. */
   module?: StatBandModule
@@ -207,51 +209,24 @@ const metricParts = (value: number | string): MetricParts | null => {
   }
 }
 
+/**
+ * O número mostrado é sempre o valor real: sem contagem intermédia, nem na
+ * primeira carga nem ao atualizar. Uma contagem de 0 a 13 passa por 8, e num
+ * produto de conformidade isso lê-se como um dado parcial. O movimento fica
+ * num realce breve, não numérico, só quando o valor muda depois de mostrado.
+ */
 export function AnimatedMetricValue({ value }: { value: number | string }) {
   const motionAllowed = useMotionAllowed()
-  const parts = React.useMemo(() => metricParts(value), [value])
-  const previous = React.useRef(0)
-  const [displayed, setDisplayed] = React.useState(parts?.target ?? value)
-
-  React.useLayoutEffect(() => {
-    if (!parts) {
-      setDisplayed(value)
-      return
-    }
-
-    const from = previous.current
-    const to = parts.target
-    previous.current = to
-    if (!motionAllowed || from === to || typeof requestAnimationFrame === 'undefined') {
-      setDisplayed(to)
-      return
-    }
-
-    let frame = 0
-    let start: number | null = null
-    const tick = (now: number) => {
-      if (start === null) start = now
-      /* A leitura ganha velocidade logo no primeiro instante e pousa no
-         valor final sem travar. O ease-out exponencial entrega ~88% do número
-         no primeiro terço e usa o restante para a desaceleração perceptível. */
-      const elapsed = Math.min(1, (now - start) / 560)
-      const eased = elapsed === 1 ? 1 : 1 - Math.pow(2, -10 * elapsed)
-      setDisplayed(from + (to - from) * eased)
-      if (elapsed < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [parts, value, motionAllowed])
-
-  if (!parts || typeof displayed !== 'number') return <>{value}</>
-  const number = displayed.toFixed(parts.decimals)
-  return <>{parts.prefix}{parts.decimalComma ? number.replace('.', ',') : number}{parts.suffix}</>
+  const first = React.useRef(value)
+  const changed = first.current !== value
+  if (!changed || !motionAllowed) return <>{value}</>
+  return <span key={String(value)} className="akuris-data-refresh inline-block">{value}</span>
 }
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value))
 
-export function StatStrip({ items: itemsIn, serieTabela, loading = false, error = false, module, className, ...props }: StatStripProps) {
+export function StatStrip({ items: itemsIn, serieTabela, loading = false, refreshing = false, error = false, module, className, ...props }: StatStripProps) {
   const serie = useSerieSemanal(serieTabela)
   const items = React.useMemo(() => serie && itemsIn?.length ? itemsIn.map((it) => !it.series && (/total/i.test(it.key ?? '') || /total/i.test(it.label)) ? { ...it, series: serie } : it) : itemsIn, [itemsIn, serie])
   const drill = useKpiDrillDown()
@@ -310,7 +285,7 @@ export function StatStrip({ items: itemsIn, serieTabela, loading = false, error 
           >
             <div className="h-3 w-24 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
             <div className="mt-3 h-7 w-14 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
-            <div className="mt-2 h-3 w-32 max-w-full animate-pulse rounded bg-white/10/80 motion-reduce:animate-none" />
+            <div className="mt-2 h-3 w-32 max-w-full animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
           </div>
         ))}
       </div>
@@ -327,8 +302,11 @@ export function StatStrip({ items: itemsIn, serieTabela, loading = false, error 
       id={summaryId}
       className={cn(
         "akuris-stat-band relative grid grid-cols-2 overflow-hidden rounded-xl border lg:flex lg:items-stretch lg:py-4",
+        "akuris-motion-data transition-opacity motion-reduce:transition-none",
+        refreshing && "opacity-80",
         className
       )}
+      aria-busy={refreshing || undefined}
       {...props}
     >
       <span aria-hidden="true" className="akuris-stat-band-glow pointer-events-none absolute inset-0" />

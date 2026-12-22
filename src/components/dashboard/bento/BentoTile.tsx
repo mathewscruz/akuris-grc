@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { IconArrowRight, IconInfo } from '@/components/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { AnimatedMetricValue } from '@/components/ui/stat-strip';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 /** Cartão do painel: título + ícone de info, descrição, conteúdo e link opcional no topo ou no rodapé. */
@@ -59,21 +60,9 @@ export function BentoEmpty({ children }: { children: ReactNode }) {
   );
 }
 
-/** Número que conta de 0 até o valor (respeita reduced-motion). */
-export function CountUp({ value, duration = 900 }: { value: number; duration?: number }) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setV(value); return; }
-    let raf = 0; const start = performance.now();
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
-      setV(Math.round(value * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value, duration]);
-  return <>{v}</>;
+/** Mostra o valor real, sem contagem intermédia; `duration` fica só por compatibilidade. */
+export function CountUp({ value }: { value: number; duration?: number }) {
+  return <AnimatedMetricValue value={value} />;
 }
 
 /** Liga um valor após o primeiro frame, para animar larguras/traços via CSS transition. */

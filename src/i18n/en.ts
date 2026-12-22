@@ -38,6 +38,7 @@ export const en = {
     noData: 'No data',
     confirm: 'Confirm',
     close: 'Close',
+    scrollableTable: 'Horizontally scrollable table; use the arrow keys to see more columns',
     back: 'Back',
     next: 'Next',
     previous: 'Previous',

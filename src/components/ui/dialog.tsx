@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { useReleaseBodyPointerEvents } from "@/lib/radix-pointer-events"
 import { IconClose } from '@/components/icons';
 import { tGlobal } from '@/lib/i18n-global';
+import { useFocoDeRetorno } from '@/lib/foco-de-retorno';
 
 const Dialog = DialogPrimitive.Root
 
@@ -32,9 +33,10 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => {
+>(({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
   // Correção global do primeiro clique engolido após fechar overlays.
   useReleaseBodyPointerEvents();
+  const foco = useFocoDeRetorno(onOpenAutoFocus, onCloseAutoFocus);
 
   return (
   <DialogPortal>
@@ -50,6 +52,7 @@ const DialogContent = React.forwardRef<
         className
       )}
       {...props}
+      {...foco}
     >
       {children}
       <DialogPrimitive.Close className="absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition-ui hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">

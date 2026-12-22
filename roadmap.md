@@ -86,3 +86,17 @@
 - [x] Rótulos internos e orientação deixam explícito que nome e e-mail são alternativas; espaços vazios não contam
 - [x] Envio e consulta no portal público têm erros junto aos campos e foco, sem mudar suas regras; função pública e RPCs conferidos sem alteração
 - [x] Compilação sem erros; sem testes, navegador, alterações de registros ou publicação, conforme solicitado
+
+## Padronização visual do sistema (plano aprovado em 22/12)
+- [x] Números sem contagem intermédia (indicadores do topo, índice e blocos do Dashboard); realce discreto só quando o valor muda
+- [x] Privacidade: carregamento até chegar o valor da empresa; valor anterior só durante atualização na mesma empresa
+- [x] Pop-ups, painéis e confirmações devolvem o foco à origem, ao botão do menu, à linha ou ao título da página
+- [x] Painel de detalhe (leitura) abre com foco no título
+- [x] Tabelas largas: borda esmaecida, foco e rolagem por teclado; prévia de Relatórios com barra sempre alcançável
+- [x] Due Diligence > Fornecedores: título e campos estáveis ao fechar; Templates e Jornada de Privacidade com o carregamento padrão
+- [ ] Reproduzir na tela autenticada: filtro do ROPA que leva ao topo; cartões provisórios em Integrações (carga fria); sobreposição nas ligações entre módulos — o agente não consegue iniciar sessão neste projeto
+- [ ] Aplicar "carregamento até chegar o valor" e o sinal de atualização às outras 15 telas com indicadores
+- [ ] Onda (a) restante: níveis do ROPA, pop-ups próprios de Contratos
+- [ ] Ondas (b) a (e): avaliar tela a tela e alinhar divergências (carregamentos antigos, durações fora da escala, pop-ups próprios)
+- [ ] Botões, menus "..." com nome do registo e contraste, tela a tela
+- [ ] Contagem animada na página pública inicial: decidir se também sai

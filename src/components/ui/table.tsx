@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { tGlobal } from "@/lib/i18n-global"
 
 /**
  * Tabela base do produto.
@@ -9,12 +10,48 @@ import { cn } from "@/lib/utils"
  * Conteúdo multilinha e controles de toque podem crescer sem recortar texto.
  * Todas as telas herdam o mesmo ritmo vertical.
  */
+/**
+ * Área de rolagem da tabela.
+ *
+ * Quando a tabela é mais larga do que o espaço, o conteúdo ao lado ficava
+ * cortado sem aviso e a barra só aparecia no fim da tabela. A área passa a
+ * esmaecer a borda onde há mais conteúdo, a receber foco (setas rolam) e a
+ * anunciar-se a leitores de ecrã. Sem excesso de largura, nada muda.
+ */
+function useRolagemHorizontal() {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [lado, setLado] = React.useState<"none" | "start" | "middle" | "end">("none")
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const medir = () => {
+      const sobra = el.scrollWidth - el.clientWidth
+      if (sobra <= 1) return setLado("none")
+      setLado(el.scrollLeft <= 1 ? "start" : el.scrollLeft >= sobra - 1 ? "end" : "middle")
+    }
+    medir()
+    el.addEventListener("scroll", medir, { passive: true })
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir)
+    observer?.observe(el)
+    if (el.firstElementChild) observer?.observe(el.firstElementChild)
+    return () => { el.removeEventListener("scroll", medir); observer?.disconnect() }
+  }, [])
+  return { ref, lado }
+}
+
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => {
+  React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string }
+>(({ className, containerClassName, ...props }, ref) => {
+  const { ref: areaRef, lado } = useRolagemHorizontal()
+  const rola = lado !== "none"
   return (
-    <div className="relative w-full overflow-auto bg-card">
+    <div
+      ref={areaRef}
+      data-scroll-x={lado}
+      {...(rola ? { tabIndex: 0, role: "region", "aria-label": tGlobal("common.scrollableTable") } : {})}
+      className={cn("akuris-table-scroll relative w-full overflow-auto bg-card", containerClassName)}
+    >
       <table
         ref={ref}
         className={cn("akuris-table w-full caption-bottom bg-card text-sm", className)}

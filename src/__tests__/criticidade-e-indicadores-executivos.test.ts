@@ -62,9 +62,9 @@ describe('a faixa de KPIs explica os números', () => {
     expect(statStrip).toContain('col-span-2 sm:col-span-1');
   });
 
-  it('conta depressa no início e desacelera até o valor final', () => {
-    expect(statStrip).toContain('(now - start) / 560');
-    expect(statStrip).toContain('1 - Math.pow(2, -10 * elapsed)');
+  it('mostra o valor real sem contagem intermédia e sinaliza a mudança sem números', () => {
+    expect(statStrip).not.toContain('requestAnimationFrame');
+    expect(statStrip).toContain('akuris-data-refresh');
     expect(statStrip).toContain('useMotionAllowed()');
     expect(ler('src/lib/motion-preferences.ts')).toContain('prefers-reduced-motion: reduce');
   });

@@ -196,7 +196,9 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
   const queryClient = useQueryClient();
 
   // A página abre o diálogo de criar a partir do seu cabeçalho.
-  useImperativeHandle(ref, () => ({ abrirNovo: () => setDialogOpen(true) }), []);
+  // Limpa ao ABRIR a criação, nunca no fecho: título e campos ficam iguais até o painel sumir.
+  const abrirNovo = () => { setEditingFornecedor(null); resetForm(); setDialogOpen(true); };
+  useImperativeHandle(ref, () => ({ abrirNovo }));
 
   useEffect(() => {
     if (formData.nome.trim()) setNomeErro(false);
@@ -314,7 +316,6 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
       // detalhe do contrato; mantê-la fresca quando o gestor vive em Contratos.
       queryClient.invalidateQueries({ queryKey: ['fornecedores'] });
       setDialogOpen(false);
-      resetForm();
       toast({ title: t('dueDiligence.fornecedoresManager.toastCreatedTitle'), description: t('dueDiligence.fornecedoresManager.toastCreatedDescription') });
     },
     onError: (error) => {
@@ -349,8 +350,6 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
       // detalhe do contrato; mantê-la fresca quando o gestor vive em Contratos.
       queryClient.invalidateQueries({ queryKey: ['fornecedores'] });
       setDialogOpen(false);
-      resetForm();
-      setEditingFornecedor(null);
       toast({ title: t('dueDiligence.fornecedoresManager.toastCreatedTitle'), description: t('dueDiligence.fornecedoresManager.toastUpdatedDescription') });
     },
     onError: (error) => {
@@ -430,7 +429,6 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
 
   const handleOpenChange = (open: boolean) => {
     setDialogOpen(open);
-    if (!open) { setEditingFornecedor(null); resetForm(); }
   };
 
   // O nível de risco declarado (baixo/médio/alto/crítico) traduz-se pelas chaves
@@ -625,7 +623,7 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
       */}
       {!botaoNovoNoCabecalho && (
         <div className="mb-4 flex items-center justify-end">
-          <Button size="sm" onClick={() => setDialogOpen(true)}>
+          <Button size="sm" onClick={abrirNovo}>
             <IconAdd className="h-4 w-4 mr-2" />{t('dueDiligence.fornecedoresManager.newSupplier')}
           </Button>
         </div>
@@ -776,7 +774,7 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
                   : t('dueDiligence.fornecedoresManager.emptyDefault'),
               action: {
                 label: t('dueDiligence.fornecedoresManager.newSupplier'),
-                onClick: () => setDialogOpen(true),
+                onClick: abrirNovo,
               },
             }}
             paginated

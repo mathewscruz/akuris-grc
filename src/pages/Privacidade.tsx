@@ -45,7 +45,7 @@ import { SolicitacaoTitularDialog } from "@/components/dados/SolicitacaoTitularD
 import { DescoberDadosTab } from "@/components/dados/DescoberDadosTab";
 import { StatStrip } from "@/components/ui/stat-strip";
 import { QueryError } from "@/components/ui/query-error";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AkurisPulse } from "@/components/ui/AkurisPulse";
 import { PageHeader } from "@/components/ui/page-header";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { formatDateOnly, parseDataLocal } from "@/lib/date-utils";
@@ -156,6 +156,7 @@ export default function Privacidade() {
   const {
     data: privacidadeData,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useQuery({
@@ -1140,7 +1141,8 @@ export default function Privacidade() {
 
 
         <StatStrip module="privacidade" serieTabela="dados_pessoais"
-          loading={isLoading}
+          loading={!privacidadeData && !isError}
+          refreshing={isFetching && !!privacidadeData}
           items={[
             {
               key: "totalDados",
@@ -1229,7 +1231,7 @@ export default function Privacidade() {
         )}
 
         <TabsContent value="jornada" className="space-y-4">
-          {isLoading ? <Skeleton className="h-80" /> : <CentroPrivacidadeTab
+          {isLoading ? <div role="status" className="flex h-80 items-center justify-center"><AkurisPulse size={32} /></div> : <CentroPrivacidadeTab
             dadosPessoais={dadosPessoais}
             ropaRegistros={ropaRegistros}
             solicitacoes={solicitacoes}

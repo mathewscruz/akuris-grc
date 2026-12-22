@@ -41,6 +41,7 @@ export const pt = {
     noData: 'Sem dados',
     confirm: 'Confirmar',
     close: 'Fechar',
+    scrollableTable: 'Tabela com rolagem horizontal; use as setas para ver mais colunas',
     back: 'Voltar',
     next: 'Próximo',
     previous: 'Anterior',
