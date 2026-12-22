@@ -71,14 +71,16 @@ export function GradientScoreArea({ data, height = 128, domain, showTooltip, for
               <stop offset="0%" stopColor={TEAL} /><stop offset="100%" stopColor={GREEN} />
             </linearGradient>
           </defs>
-          <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={16} interval={showValues ? 0 : undefined} padding={showValues ? { left: 18, right: 18 } : undefined} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={16} interval={showValues ? (data.length <= 6 ? 0 : 'preserveStartEnd') : undefined} padding={showValues ? { left: 18, right: 18 } : undefined} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />
           {yTicks && <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />}
           {(domain || yTicks) && <YAxis hide={!yTicks} domain={domain ?? [yTicks![0], yTicks![yTicks!.length - 1]]} ticks={yTicks} width={30} axisLine={false} tickLine={false}
             tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />}
           {showTooltip && <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v: number) => [format(v), tooltipLabel ?? '']} />}
           <Area type="monotone" dataKey="value" stroke={`url(#line-${id})`} strokeWidth={2} fill={`url(#area-${id})`}
             dot={(p: any) => <UltimoPonto key={p.index} {...p} dataLength={data.length} />} activeDot={{ r: 5 }} animationDuration={1500}>
-            {showValues && <LabelList dataKey="value" position="top" offset={10} formatter={(v: number) => format(v)}
+            {showValues && <LabelList position="top" offset={10}
+              formatter={(v: number | null) => (v == null ? '' : format(v))}
+              valueAccessor={(entry: any, i: number) => (data.length <= 6 || i === 0 || i === data.length - 1 || data[i - 1]?.value !== data[i].value ? data[i].value : null)}
               style={{ fill: 'hsl(var(--foreground))', fontSize: CHART_FONT.label, fontWeight: 600 }} />}
           </Area>
         </AreaChart>

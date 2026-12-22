@@ -40,16 +40,23 @@ describe('regras do dashboard', () => {
 
 import { serieMensalIndice, mesUtcAtual } from './bento-utils';
 describe('evolução mensal do índice operacional', () => {
-  it('mostra os meses guardados e o valor atual no mês corrente, sem preencher meses em falta', () => {
+  it('cobre todos os meses desde o início e repete o valor conhecido nos meses sem registo', () => {
     const serie = serieMensalIndice([
       { mes: '2026-12-01', valor: 55 },
       { mes: '2026-11-01', valor: 61 },
       { mes: '2026-09-01', valor: 48 },
-    ], { mes: '2026-12-01', valor: 64 }, 'pt-BR');
-    expect(serie).toEqual([{ label: 'Set/26', v: 48 }, { label: 'Nov/26', v: 61 }, { label: 'Dez/26', v: 64 }]);
+    ], { mes: '2026-12-01', valor: 64 }, '2026-07-01', 'pt-BR');
+    expect(serie.map((p) => [p.label, p.v, p.repetido])).toEqual([
+      ['Jul/26', 48, true], ['Ago/26', 48, true], ['Set/26', 48, false],
+      ['Out/26', 48, true], ['Nov/26', 61, false], ['Dez/26', 64, false],
+    ]);
   });
-  it('sem histórico mostra só o mês corrente', () => {
-    expect(serieMensalIndice([], { mes: '2026-12-01', valor: 70 }, 'pt-BR')).toEqual([{ label: 'Dez/26', v: 70 }]);
+  it('sem histórico guardado repete o valor atual desde o início do uso', () => {
+    const serie = serieMensalIndice([], { mes: '2026-12-01', valor: 70 }, '2026-10-01', 'pt-BR');
+    expect(serie.map((p) => [p.label, p.v])).toEqual([['Out/26', 70], ['Nov/26', 70], ['Dez/26', 70]]);
+  });
+  it('sem data de início mostra só o que é conhecido', () => {
+    expect(serieMensalIndice([], { mes: '2026-12-01', valor: 70 }, null, 'pt-BR')).toEqual([{ label: 'Dez/26', v: 70, repetido: false }]);
   });
   it('usa o mês em UTC', () => {
     expect(mesUtcAtual(new Date('2026-12-22T17:00:00Z'))).toBe('2026-12-01');

@@ -66,21 +66,32 @@ export function mesUtcAtual(agora = new Date()): string {
 }
 
 /**
- * Evolução mensal do índice operacional: valores guardados dos últimos 6 meses,
- * com o mês corrente a valer o índice calculado agora. Meses sem valor guardado
- * ficam de fora — nada é estimado.
+ * Evolução mensal do índice operacional desde o mês em que a empresa começou a
+ * usar a plataforma. O mês corrente vale o índice calculado agora; um mês sem
+ * valor guardado repete o valor conhecido mais próximo (o anterior, ou o
+ * primeiro conhecido quando ainda não havia registo) — decisão do produto.
  */
 export function serieMensalIndice(
   guardados: { mes: string; valor: number | string }[],
   atual: { mes: string; valor: number },
+  inicio: string | null,
   locale = 'pt-BR',
-): { label: string; v: number }[] {
+): { label: string; v: number; repetido: boolean }[] {
   const fmt = new Intl.DateTimeFormat(locale, { month: 'short' });
   const porMes = new Map(guardados.filter((g) => Number.isFinite(Number(g.valor)) && g.mes < atual.mes).map((g) => [g.mes, Number(g.valor)]));
   porMes.set(atual.mes, atual.valor);
-  return [...porMes.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([mes, valor]) => {
-    const [ano, m] = mes.split('-').map(Number);
-    const raw = fmt.format(new Date(ano, m - 1, 1)).replace('.', '');
-    return { label: `${raw.charAt(0).toUpperCase()}${raw.slice(1)}/${String(ano).slice(2)}`, v: Math.max(0, Math.min(100, Math.round(valor))) };
-  });
+  const conhecidos = [...porMes.keys()].sort();
+  const primeiro = inicio && inicio < conhecidos[0] ? inicio : conhecidos[0];
+  const indice = (mes: string) => Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5, 7)) - 1;
+  const saida: { label: string; v: number; repetido: boolean }[] = [];
+  let ultimo = porMes.get(conhecidos[0])!;
+  for (let i = indice(primeiro); i <= indice(atual.mes); i++) {
+    const ano = Math.floor(i / 12), m = i % 12;
+    const mes = `${ano}-${String(m + 1).padStart(2, '0')}-01`;
+    const repetido = !porMes.has(mes);
+    if (!repetido) ultimo = porMes.get(mes)!;
+    const raw = fmt.format(new Date(ano, m, 1)).replace('.', '');
+    saida.push({ label: `${raw.charAt(0).toUpperCase()}${raw.slice(1)}/${String(ano).slice(2)}`, v: Math.max(0, Math.min(100, Math.round(ultimo))), repetido });
+  }
+  return saida;
 }

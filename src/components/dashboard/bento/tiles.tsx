@@ -41,9 +41,20 @@ export function IndiceTile({ delay }: { delay?: number }) {
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await (supabase as any).from('indice_operacional_historico')
-        .select('mes, valor').eq('empresa_id', empresaId!).order('mes', { ascending: false }).limit(6);
+        .select('mes, valor').eq('empresa_id', empresaId!).order('mes', { ascending: false }).limit(120);
       if (error) throw error;
       return (data ?? []) as { mes: string; valor: number }[];
+    },
+  });
+  // Mês em que a empresa começou a usar a plataforma: é onde a série começa.
+  const { data: inicio } = useQuery({
+    queryKey: ['bento-indice-inicio', empresaId],
+    enabled: !!empresaId,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('empresas').select('created_at').eq('id', empresaId!).maybeSingle();
+      if (error) throw error;
+      return data?.created_at ? mesUtcAtual(new Date(data.created_at)) : null;
     },
   });
   // Guarda o valor do índice no mês corrente; meses anteriores ficam fechados no banco.
@@ -62,7 +73,7 @@ export function IndiceTile({ delay }: { delay?: number }) {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [empresaId, historico, m.isLoading, temDados, guardado, m.score, m.modulesWithData, mesAtual]);
-  const mensal = temDados && !m.isLoading && historico ? serieMensalIndice(historico, { mes: mesAtual, valor: m.score }, locale) : [];
+  const mensal = temDados && !m.isLoading && historico && inicio !== undefined ? serieMensalIndice(historico, { mes: mesAtual, valor: m.score }, inicio, locale) : [];
   // Só compara com o mês imediatamente anterior, quando ele tem valor guardado.
   const mesAnterior = mesUtcAtual(new Date(Date.UTC(Number(mesAtual.slice(0, 4)), Number(mesAtual.slice(5, 7)) - 2, 1)));
   const anterior = temDados && !m.isLoading ? historico?.find((h) => h.mes === mesAnterior)?.valor ?? null : null;
@@ -95,10 +106,10 @@ export function IndiceTile({ delay }: { delay?: number }) {
             {mensal.length > 0 && (
               <div className="mt-2" role="img" aria-label={`${t('bento.index.trendTitle')}: ${mensal.map((p) => `${p.label} ${p.v}`).join(', ')}`}>
                 <GradientScoreArea data={mensal.map((p) => ({ label: p.label, value: p.v }))} height={150}
-                  domain={[0, 100]} showValues format={(n) => String(Math.round(n))} />
+                  domain={[0, 100]} showValues showTooltip tooltipLabel={t('bento.index.title')} format={(n) => String(Math.round(n))} />
               </div>
             )}
-            {mensal.length === 1 && <p className="mt-1 text-xs leading-snug text-muted-foreground">{t('bento.index.trendNote')}</p>}
+            {mensal.some((p) => p.repetido) && <p className="mt-1 text-xs leading-snug text-muted-foreground">{t('bento.index.trendNote')}</p>}
           </div>
         </div>
       )}

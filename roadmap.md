@@ -106,3 +106,5 @@
 - [x] Verificado no navegador com dados fictícios (computador e 390px) e testes dos estados vazio/carregamento/fora do filtro
 - [ ] Aguardando avaliação do utilizador antes de aplicar a outros módulos; ligado também no site publicado para teste em produção (por publicar)
 - [ ] Tema escuro e sessão real da empresa ainda não verificados no piloto
+
+- [x] Dashboard: gráfico do Índice operacional com histórico mensal desde o início do uso da plataforma (valor repetido quando não mudou)
