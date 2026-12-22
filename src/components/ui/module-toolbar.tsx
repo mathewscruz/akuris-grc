@@ -138,7 +138,7 @@ export function ModuleToolbar({
   )
 }
 
-/** Campo de filtro com rótulo visível acima do controlo. */
+/** Campo de filtro com rótulo e controlo na mesma moldura. */
 export function ToolbarField({
   label,
   children,
@@ -157,7 +157,7 @@ export function ToolbarField({
       aria-labelledby={labelId}
       className={cn(
         "flex h-10 min-w-[168px] shrink-0 items-center rounded-md border border-input bg-background pl-3 transition-colors focus-within:border-primary/60",
-        "[&_button[role=combobox]]:h-9 [&_button[role=combobox]]:w-full [&_button[role=combobox]]:border-0 [&_button[role=combobox]]:bg-transparent [&_button[role=combobox]]:pl-1.5 [&_button[role=combobox]]:shadow-none [&_button[role=combobox]]:focus:ring-0",
+        "[&_button[role=combobox]]:h-10 [&_button[role=combobox]]:w-full [&_button[role=combobox]]:rounded-none [&_button[role=combobox]]:border-0 [&_button[role=combobox]]:bg-transparent [&_button[role=combobox]]:pl-1.5 [&_button[role=combobox]]:pr-0 [&_button[role=combobox]]:shadow-none [&_button[role=combobox]:focus]:outline-none [&_button[role=combobox]:focus]:ring-0 [&_button[role=combobox]:focus]:ring-offset-0",
         className,
       )}
     >
