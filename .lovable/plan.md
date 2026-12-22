@@ -5,7 +5,7 @@ Preserva a identidade (navy, roxo só em ação, DM Sans, AkurisPulse) e o movim
 ## Como ler
 
 - **Observado**: visto por você. **Confirmado no código**: li nesta avaliação. **Hipótese**: reproduzir antes de corrigir. **Por avaliar**: ainda não vi a tela em funcionamento.
-- Limite: não consigo entrar na área autenticada nesta sessão. Tudo abaixo vem da leitura do código das 51 telas; nenhuma animação, troca de tela ou integração foi vista a funcionar por mim.
+- Limite: não entro na área autenticada nesta sessão. Tudo vem da leitura do código; não vi nenhuma animação, troca de tela ou integração a funcionar.
 
 ## Padrão único proposto (vale para todos os módulos)
 
@@ -33,7 +33,7 @@ Preserva a identidade (navy, roxo só em ação, DM Sans, AkurisPulse) e o movim
 | Botões | todas | "Contorno" e "secundário" idênticos | Regra 7 |
 | Selo de importação de integração | Ativos, Revisão de Acessos, Gap Analysis | Progresso medido | Só visual; por avaliar |
 
-Fora da escala de movimento (confirmado): 68 durações fixas e cerca de 10 efeitos de ampliação escritos à mão; 14 pop-ups e 6 painéis fora dos componentes partilhados.
+Fora da escala (confirmado): 68 durações fixas, cerca de 10 ampliações à mão, 14 pop-ups e 6 painéis próprios.
 
 ## Cobertura por módulo
 
@@ -75,7 +75,7 @@ Fora da escala de movimento (confirmado): 68 durações fixas e cerca de 10 efei
 - Regressão: testes existentes dos componentes partilhados antes e depois de cada onda, mais conferência de uma tela de cada módulo que os usa.
 - Integrações: só o aspecto dos cartões e selos; nenhuma ligação, importação ou envio é acionado, e nada é dado como validado.
 - Verificação com os componentes reais e dados fictícios; a conferência nas telas reais fica com você, salvo acesso de teste.
-- 29 testes já falhavam antes em áreas não tocadas; ficam fora, mas serão comparados para não aumentar.
+- 29 testes já falhavam antes; ficam fora, mas comparo para não aumentarem.
 
 ## Fora deste plano
 
