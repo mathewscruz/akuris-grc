@@ -76,9 +76,9 @@ export const cardsKpi = {
       },
       continuidade: {
         totalPlanos: 'Total de Planos',
-        testesRealizados: 'Testes Realizados',
+        testesRealizados: 'Testes registrados',
         emRevisao: 'Em Revisão',
-        coberturaTestes: 'Cobertura de testes',
+        coberturaTestes: 'Planos com teste registrado',
       },
       chaves: {
         cadastroIncompleto: 'Cadastro incompleto',
@@ -107,7 +107,7 @@ export const cardsKpi = {
       },
       continuidade: {
         planosAtivos: 'Planos Ativos',
-        testesRealizados: 'Testes Realizados',
+        testesRealizados: 'Testes registrados',
         tarefasPendentes: 'Tarefas Pendentes',
         semRto: 'Planos sem meta geral de RTO',
       },
@@ -272,9 +272,9 @@ export const cardsKpi = {
       },
       continuidade: {
         totalPlanos: 'Total plans',
-        testesRealizados: 'Tests performed',
+        testesRealizados: 'Tests logged',
         emRevisao: 'Under review',
-        coberturaTestes: 'Test coverage',
+        coberturaTestes: 'Plans with a logged test',
       },
       chaves: {
         cadastroIncompleto: 'Incomplete registration',
@@ -303,7 +303,7 @@ export const cardsKpi = {
       },
       continuidade: {
         planosAtivos: 'Active plans',
-        testesRealizados: 'Tests performed',
+        testesRealizados: 'Tests logged',
         tarefasPendentes: 'Pending tasks',
         semRto: 'Plans without a general RTO target',
       },

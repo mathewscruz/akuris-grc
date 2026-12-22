@@ -59,3 +59,5 @@
 - [x] Nome do plano e título da tarefa têm erro persistente, foco e limpeza ao corrigir
 - [x] RTO/RPO identificados como metas do plano ou do processo na BIA, detalhe, lista e exportações
 - [x] Verificação isolada no navegador sem gravações; nenhum novo teste de regressão, conforme solicitado
+- [x] Data do teste tem erro persistente, foco e limpeza ao escolher uma data
+- [x] Indicadores esclarecem que contam registros, sem exigir resultado ou exercício real; regra e registro fictício preservados

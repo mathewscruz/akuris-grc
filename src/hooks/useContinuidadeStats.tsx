@@ -28,7 +28,8 @@ export function useContinuidadeStats() {
         ativos: planos.filter(p => p.status === 'ativo').length,
         emRevisao: planos.filter(p => p.status === 'em_revisao').length,
         testesRealizados: testes.length,
-        // Cobertura honesta: quantos planos distintos já foram testados.
+        // Cobertura de registros: planos distintos com pelo menos um teste registrado,
+        // independentemente de resultado, aprovação ou tipo de exercício.
         planosTestados: new Set(testes.map((t: any) => t.plano_id).filter(Boolean)).size,
         tarefasPendentes: tarefas.filter(t => t.status === 'pendente').length,
       };

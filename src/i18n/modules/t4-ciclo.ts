@@ -129,8 +129,9 @@ export const t4Ciclo = {
       continuidade: {
         participantes: 'Participantes',
         participantesPlaceholder: 'Nomes separados por vírgula',
-        coberturaPlanos: '{{testados}} de {{total}} planos testados',
-        semTestes: 'Nenhum plano testado ainda',
+        coberturaPlanos: '{{testados}} de {{total}} planos',
+        coberturaRegistrosHint: 'Conta planos com pelo menos um registro, mesmo sem resultado; não representa aprovação nem execução de exercício real.',
+        semTestes: 'Nenhum plano com teste registrado ainda',
       },
     },
   },
@@ -257,8 +258,9 @@ export const t4Ciclo = {
       continuidade: {
         participantes: 'Participants',
         participantesPlaceholder: 'Names separated by commas',
-        coberturaPlanos: '{{testados}} of {{total}} plans tested',
-        semTestes: 'No plan tested yet',
+        coberturaPlanos: '{{testados}} of {{total}} plans',
+        coberturaRegistrosHint: 'Counts plans with at least one record, even without a result; it does not represent approval or completion of a real exercise.',
+        semTestes: 'No plans with a logged test yet',
       },
     },
   },

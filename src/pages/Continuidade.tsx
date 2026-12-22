@@ -306,16 +306,19 @@ export default function Continuidade() {
                 <span className="text-muted-foreground">{t('cardsKpi.sweep.continuidade.semRto')}</span>
                 <span className={insights.semRTO > 0 ? 'font-medium tabular-nums text-warning' : 'tabular-nums'}>{insights.semRTO}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{t('cardsKpi.continuidade.coberturaTestes')}</span>
-                <span className="tabular-nums">
-                  {planos.length === 0
-                    ? t('t4.continuidade.semTestes')
-                    : t('t4.continuidade.coberturaPlanos', {
-                        testados: stats?.planosTestados ?? 0,
-                        total: planos.length,
-                      })}
-                </span>
+              <div className="space-y-1">
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">{t('cardsKpi.continuidade.coberturaTestes')}</span>
+                  <span className="tabular-nums">
+                    {planos.length === 0
+                      ? t('t4.continuidade.semTestes')
+                      : t('t4.continuidade.coberturaPlanos', {
+                          testados: stats?.planosTestados ?? 0,
+                          total: planos.length,
+                        })}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">{t('t4.continuidade.coberturaRegistrosHint')}</p>
               </div>
             </CardContent>
           </Card>

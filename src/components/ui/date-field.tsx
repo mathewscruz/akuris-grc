@@ -20,6 +20,8 @@ interface DateFieldProps {
   className?: string;
   id?: string;
   'aria-label'?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
   fromDate?: Date;
   toDate?: Date;
 }
@@ -70,6 +72,8 @@ export function DateField({
           disabled={disabled}
           title={label}
           aria-label={rest['aria-label'] ?? label}
+          aria-invalid={rest['aria-invalid']}
+          aria-describedby={rest['aria-describedby']}
           className={cn(
             'w-full justify-start gap-2 text-left font-normal',
             !selected && 'text-muted-foreground',

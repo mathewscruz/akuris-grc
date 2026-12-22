@@ -27,6 +27,7 @@ export function TesteDialog({ open, onOpenChange, planoId, teste, onSuccess }: T
   const { user } = useAuth();
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
+  const [dataErro, setDataErro] = useState(false);
 
   const [form, setForm] = useState({
     tipo_teste: 'tabletop',
@@ -39,6 +40,8 @@ export function TesteDialog({ open, onOpenChange, planoId, teste, onSuccess }: T
   });
 
   useEffect(() => {
+    if (!open) return;
+    setDataErro(false);
     if (teste) {
       setForm({
         tipo_teste: teste.tipo_teste || 'tabletop',
@@ -56,7 +59,8 @@ export function TesteDialog({ open, onOpenChange, planoId, teste, onSuccess }: T
 
   const handleSubmit = async () => {
     if (!form.data_teste) {
-      toast({ title: t('modDialogs.continuidade.teste.dataObrigatoria'), variant: 'destructive' });
+      setDataErro(true);
+      document.getElementById('data_teste')?.focus();
       return;
     }
     if (!empresaId) {
@@ -125,8 +129,23 @@ export function TesteDialog({ open, onOpenChange, planoId, teste, onSuccess }: T
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{t('modDialogs.continuidade.teste.fieldData')}</Label>
-              <DateField value={form.data_teste || null} onChange={(v) => setForm(p => ({ ...p, data_teste: v || '' }))} />
+              <Label htmlFor="data_teste">{t('modDialogs.continuidade.teste.fieldData')}</Label>
+              <DateField
+                id="data_teste"
+                value={form.data_teste || null}
+                onChange={(v) => {
+                  setForm(p => ({ ...p, data_teste: v || '' }));
+                  if (v) setDataErro(false);
+                }}
+                aria-invalid={dataErro}
+                aria-describedby={dataErro ? 'continuidade-teste-data-erro' : undefined}
+                className={dataErro ? 'border-destructive' : undefined}
+              />
+              {dataErro && (
+                <p id="continuidade-teste-data-erro" role="alert" className="text-sm text-destructive">
+                  {t('modDialogs.continuidade.teste.dataObrigatoria')}
+                </p>
+              )}
             </div>
           </div>
 
