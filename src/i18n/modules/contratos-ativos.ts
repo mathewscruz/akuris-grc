@@ -644,6 +644,7 @@ export const contratosAtivos = {
         errorNumberRequired: 'Número do contrato é obrigatório',
         errorDateRange: 'Data de início não pode ser posterior à data de fim',
         errorSupplierRequired: 'Fornecedor é obrigatório',
+        pendenciasTitulo: 'Campos por preencher ou corrigir ({n}):',
       },
       documentosDialog: {
         title: 'Documentos — {nome}',
@@ -1522,6 +1523,7 @@ export const contratosAtivos = {
         errorNumberRequired: 'Contract number is required',
         errorDateRange: 'Start date cannot be after end date',
         errorSupplierRequired: 'Supplier is required',
+        pendenciasTitulo: 'Fields to complete or fix ({n}):',
       },
       documentosDialog: {
         title: 'Documents — {nome}',

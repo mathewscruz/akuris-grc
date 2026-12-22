@@ -94,13 +94,20 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
     confidencial: false
   });
   const initialForm = useRef(JSON.stringify(formData));
-  const [attemptedStep, setAttemptedStep] = useState<number | null>(null);
-  const errorRef = useRef<HTMLDivElement>(null);
+  // Etapas em que já se tentou avançar: só nelas os erros ficam visíveis,
+  // e cada erro some sozinho quando o campo passa a ser válido.
+  const [attempted, setAttempted] = useState<number[]>([]);
+  const [submitTried, setSubmitTried] = useState(false);
+  const [focusField, setFocusField] = useState<string | null>(null);
   const resetForm = (values: typeof formData) => {
     initialForm.current = JSON.stringify(values);
     setFormData(values);
   };
-  useEffect(() => { errorRef.current?.focus(); }, [attemptedStep, currentStep]);
+  useEffect(() => {
+    if (!focusField) return;
+    document.getElementById(focusField)?.focus();
+    setFocusField(null);
+  }, [focusField, currentStep]);
   const [loading, setLoading] = useState(false);
   const [usuarios, setUsuarios] = useState<any[]>([]);
   const { toast } = useToast();
@@ -114,7 +121,8 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
   useEffect(() => {
     if (open) {
       setCurrentStep(1);
-      setAttemptedStep(null);
+      setAttempted([]);
+      setSubmitTried(false);
       fetchUsuarios();
       if (contrato) {
         resetForm({
@@ -199,40 +207,33 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
     }
   };
 
-  const getStepError = (step: number): string | null => {
-    switch (step) {
-      case 1:
-        if (!formData.nome.trim()) return t('contratosAtivos.contratoDialogWizard.errorNameRequired');
-        if (!formData.numero_contrato.trim()) return t('contratosAtivos.contratoDialogWizard.errorNumberRequired');
-        return null;
-      case 2:
-        if (formData.data_inicio && formData.data_fim && parseDataLocal(formData.data_inicio) > parseDataLocal(formData.data_fim)) {
-          return t('contratosAtivos.contratoDialogWizard.errorDateRange');
-        }
-        return null;
-      case 3:
-        if (!formData.fornecedor_id) return t('contratosAtivos.contratoDialogWizard.errorSupplierRequired');
-        return null;
-      default:
-        return null;
+  type Pendencia = { step: number; field: string; message: string };
+  const getStepErrors = (step: number): Pendencia[] => {
+    const k = 'contratosAtivos.contratoDialogWizard.';
+    const out: Pendencia[] = [];
+    if (step === 1) {
+      if (!formData.numero_contrato.trim()) out.push({ step, field: 'numero_contrato', message: t(k + 'errorNumberRequired') });
+      if (!formData.nome.trim()) out.push({ step, field: 'nome', message: t(k + 'errorNameRequired') });
     }
+    if (step === 2 && formData.data_inicio && formData.data_fim && parseDataLocal(formData.data_inicio) > parseDataLocal(formData.data_fim)) {
+      out.push({ step, field: 'data_inicio', message: t(k + 'errorDateRange') });
+    }
+    if (step === 3 && !formData.fornecedor_id) out.push({ step, field: 'fornecedor_id', message: t(k + 'errorSupplierRequired') });
+    return out;
   };
+  const fieldError = (step: number, field: string) =>
+    attempted.includes(step) ? getStepErrors(step).find((e) => e.field === field)?.message : undefined;
+  const allPendencias = [1, 2, 3].flatMap(getStepErrors);
+  const pendenciasVisiveis = submitTried ? allPendencias : attempted.includes(currentStep) ? getStepErrors(currentStep) : [];
 
   const handleNext = () => {
-    setAttemptedStep(currentStep);
-    const error = getStepError(currentStep);
-    if (error) {
-      toast({
-        title: t('contratosAtivos.contratoDialogWizard.toastAttentionTitle'),
-        description: error,
-        variant: "destructive",
-      });
+    const errors = getStepErrors(currentStep);
+    if (errors.length) {
+      setAttempted((a) => (a.includes(currentStep) ? a : [...a, currentStep]));
+      setFocusField(errors[0].field);
       return;
     }
-    if (currentStep < STEPS.length) {
-      setAttemptedStep(null);
-      setCurrentStep(currentStep + 1);
-    }
+    if (currentStep < STEPS.length) setCurrentStep(currentStep + 1);
   };
 
   const handlePrevious = () => {
@@ -243,19 +244,13 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
 
   const handleSubmit = async () => {
     if (loading) return;
-    // Validate all required fields
-    for (let i = 1; i <= 3; i++) {
-      const error = getStepError(i);
-      if (error) {
-        toast({
-          title: t('contratosAtivos.contratoDialogWizard.toastValidationErrorTitle'),
-          description: error,
-          variant: "destructive",
-        });
-        setAttemptedStep(i);
-        setCurrentStep(i);
-        return;
-      }
+    // Todas as pendências de uma vez, levando à primeira etapa em falta.
+    if (allPendencias.length) {
+      setAttempted([1, 2, 3]);
+      setSubmitTried(true);
+      setCurrentStep(allPendencias[0].step);
+      setFocusField(allPendencias[0].field);
+      return;
     }
 
     setLoading(true);
@@ -350,10 +345,14 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
                 </Label>
                 <Input
                   id="numero_contrato"
+                  aria-invalid={!!fieldError(1, 'numero_contrato')} aria-describedby={fieldError(1, 'numero_contrato') ? 'numero_contrato-erro' : undefined}
                   value={formData.numero_contrato}
                   onChange={(e) => setFormData({ ...formData, numero_contrato: e.target.value })}
                   placeholder={t('contratosAtivos.contratoDialogWizard.contractNumberPlaceholder')}
                 />
+                {fieldError(1, 'numero_contrato') && (
+                  <p id="numero_contrato-erro" role="alert" className="text-sm text-destructive">{fieldError(1, 'numero_contrato')}</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -362,10 +361,14 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
                 </Label>
                 <Input
                   id="nome"
+                  aria-invalid={!!fieldError(1, 'nome')} aria-describedby={fieldError(1, 'nome') ? 'nome-erro' : undefined}
                   value={formData.nome}
                   onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
                   placeholder={t('contratosAtivos.contratoDialogWizard.contractNamePlaceholder')}
                 />
+                {fieldError(1, 'nome') && (
+                  <p id="nome-erro" role="alert" className="text-sm text-destructive">{fieldError(1, 'nome')}</p>
+                )}
               </div>
             </div>
 
@@ -516,7 +519,7 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
                 {t('contratosAtivos.contratoDialogWizard.labelSupplier')} <span className="text-destructive">*</span>
               </Label>
               <Select value={formData.fornecedor_id} onValueChange={(value) => setFormData({ ...formData, fornecedor_id: value })}>
-                <SelectTrigger id="fornecedor_id">
+                <SelectTrigger id="fornecedor_id" aria-invalid={!!fieldError(3, 'fornecedor_id')} aria-describedby={fieldError(3, 'fornecedor_id') ? 'fornecedor_id-erro' : undefined}>
                   <SelectValue placeholder={t('contratosAtivos.contratoDialogWizard.supplierPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -527,6 +530,9 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
                   ))}
                 </SelectContent>
               </Select>
+              {fieldError(3, 'fornecedor_id') && (
+                  <p id="fornecedor_id-erro" role="alert" className="text-sm text-destructive">{fieldError(3, 'fornecedor_id')}</p>
+                )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -722,7 +728,7 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
       icon={IconFile}
       title={contrato ? t('contratosAtivos.contratoDialogWizard.dialogTitleEdit') : t('contratosAtivos.contratoDialogWizard.dialogTitleNew')}
       description={contrato
-        ? t('contratosAtivos.contratoDialogWizard.dialogDescriptionEdit')
+        ? `${[contrato.numero_contrato, contrato.nome].filter(Boolean).join(' · ')} — ${t('contratosAtivos.contratoDialogWizard.dialogDescriptionEdit')}`
         : `${t('contratosAtivos.contratoDialogWizard.dialogDescriptionNew')}${draftSavedAt ? ` · ${t('common.draftSaved')}` : ''}`}
       size="lg"
       noScroll
@@ -774,7 +780,6 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
                     aria-current={isCurrent ? 'step' : undefined}
                     disabled={step.id > currentStep}
                     onClick={() => {
-                      setAttemptedStep(null);
                       if (isCompleted || step.id <= currentStep) {
                         setCurrentStep(step.id);
                       }
@@ -824,9 +829,16 @@ export function ContratoDialogWizard({ contrato, open, onOpenChange, onSuccess, 
             <h3 className="text-lg font-semibold">{STEPS[currentStep - 1].title}</h3>
             <p className="text-sm text-muted-foreground">{STEPS[currentStep - 1].description}</p>
           </div>
-          {attemptedStep === currentStep && getStepError(currentStep) && (
-            <div ref={errorRef} role="alert" tabIndex={-1} className="mb-4 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive outline-none">
-              {getStepError(currentStep)}
+          {pendenciasVisiveis.length > 0 && (
+            <div role="alert" className="mb-4 rounded-md border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              <p className="font-medium">{t('contratosAtivos.contratoDialogWizard.pendenciasTitulo', { n: pendenciasVisiveis.length })}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {pendenciasVisiveis.map((p) => (
+                  <li key={p.field}>
+                    {submitTried ? `${STEPS[p.step - 1].title}: ` : ''}{p.message}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {renderStepContent()}

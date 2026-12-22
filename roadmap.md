@@ -67,3 +67,5 @@
 - [x] Verificação isolada no navegador sem gravações; nenhum novo teste de regressão, conforme solicitado
 - [x] Data do teste tem erro persistente, foco e limpeza ao escolher uma data
 - [x] Indicadores esclarecem que contam registros, sem exigir resultado ou exercício real; regra e registro fictício preservados
+
+- [x] Contratos: pendências do assistente junto aos campos e listadas em conjunto; ligação fornecedor → contrato abre o detalhe uma só vez por navegação (causa do flash vazio não reproduzida — conferir no aplicativo).

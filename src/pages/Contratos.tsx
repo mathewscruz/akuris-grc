@@ -6,7 +6,7 @@ import { useListState } from '@/hooks/useListState';
 import { QueryError } from '@/components/ui/query-error';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { IconHistory, IconAdd, IconSearch, IconEdit, IconDelete, IconDownload, IconUpload, IconMore, IconInfo, IconFile, IconMoney, IconTrendUp, IconOrg, IconChart, IconFlag } from '@/components/icons';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFocusRow } from '@/hooks/useFocusRow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -87,6 +87,8 @@ export default function Contratos() {
   const { formatNaMoedaDo, formatSoma } = useEmpresaMoeda();
   useFocusRow();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const focoTratado = useRef<string | null>(null);
   const { empresaId } = useEmpresaId();
   const { data: supplierCount } = useSupplierCount();
   const queryClient = useQueryClient();
@@ -216,18 +218,23 @@ export default function Contratos() {
   useEffect(() => {
     const focusId = searchParams.get('focus');
     if (!focusId) return;
+    // Cada navegação abre o registo uma só vez: sem isto, cada recarga das
+    // listas voltava a abrir o painel que a pessoa já tinha fechado.
+    const chave = `${location.key}:${focusId}`;
+    if (focoTratado.current === chave) return;
     const contrato = contratos.find((c) => c.id === focusId);
     if (contrato) {
+      focoTratado.current = chave;
       setCurrentTab('contratos');
-      setSelectedContrato(contrato);
-      setDialogOpen(true);
+      // Abre o detalhe (com Editar à mão), como a ligação para o fornecedor.
+      setDetalheContrato(contrato);
       return;
     }
     if (fornecedores.some((f) => f.id === focusId)) {
       // O gestor de fornecedores recebe o `focoId` e abre o registo sozinho.
       setCurrentTab('fornecedores');
     }
-  }, [searchParams, contratos, fornecedores]);
+  }, [searchParams, contratos, fornecedores, location.key]);
 
   const loading = loadingContratos || loadingFornecedores;
 
@@ -696,6 +703,7 @@ export default function Contratos() {
               onHeaderSearchChange={setSearchTerm}
               botaoNovoNoCabecalho
               focoId={searchParams.get('focus')}
+              focoChave={location.key}
             />
           </TabsContent>
 

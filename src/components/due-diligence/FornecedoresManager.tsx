@@ -130,6 +130,8 @@ interface Props {
    * só para isto -- a busca continua a levar direto ao item.
    */
   focoId?: string | null;
+  /** Identifica a navegação: a mesma ligação clicada de novo volta a abrir. */
+  focoChave?: string;
   /**
    * Quando a PÁGINA põe o botão de criar no cabeçalho, o gestor esconde o seu.
    *
@@ -149,7 +151,7 @@ export interface FornecedoresManagerHandle {
 }
 
 export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(function FornecedoresManager(
-  { acoesAvaliacao, focoId, botaoNovoNoCabecalho, headerSearch, onHeaderSearchChange }: Props,
+  { acoesAvaliacao, focoId, focoChave, botaoNovoNoCabecalho, headerSearch, onHeaderSearchChange }: Props,
   ref,
 ) {
   const { t } = useLanguage();
@@ -403,13 +405,14 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
   // Deep-link: abre o fornecedor pedido assim que a lista o tiver, uma só vez.
   const focoTratado = useRef<string | null>(null);
   useEffect(() => {
-    if (!focoId || focoTratado.current === focoId) return;
+    const chave = `${focoChave ?? ''}:${focoId}`;
+    if (!focoId || focoTratado.current === chave) return;
     const alvo = fornecedores.find((f) => f.id === focoId);
     if (alvo) {
-      focoTratado.current = focoId;
+      focoTratado.current = chave;
       setDetalheFornecedor(alvo);
     }
-  }, [focoId, fornecedores]);
+  }, [focoId, focoChave, fornecedores]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
