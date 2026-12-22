@@ -5,7 +5,7 @@ Preserva a identidade e o movimento refinado atual. Não altera dados, permissõ
 ## Como ler
 
 - **Observado**: visto por você. **Confirmado no código**: li nesta avaliação. **Hipótese**: reproduzir antes de corrigir. **Por avaliar**: ainda não vi a tela em funcionamento.
-- Limite: não entro na área autenticada nesta sessão. Tudo vem da leitura do código; não vi nenhuma animação, troca de tela ou integração a funcionar.
+- Limite: não entro na área autenticada; tudo vem da leitura do código, sem ver telas a funcionar.
 
 ## Padrão único proposto (vale para todos os módulos)
 
@@ -13,8 +13,8 @@ Preserva a identidade e o movimento refinado atual. Não altera dados, permissõ
 2. **Carregamento**: um só estilo (AkurisPulse e os esqueletos de página/módulo do sistema); sem blocos pulsantes feitos à mão.
 3. **Movimento**: só a escala existente (140 ms micro, 210 ms superfícies, 420 ms dados) e a mesma curva; "reduzir movimento" desliga tudo o que não é essencial.
 4. **Troca de tela**: entrada de página e de aba como hoje; entre níveis da mesma tela, a transição de superfície; movimentos encadeados, nunca sobrepostos.
-5. **Pop-ups e painéis**: conteúdo e título estáveis até sumirem; foco no primeiro campo ao abrir; ao fechar, foco na origem, ou na linha do registo, ou no título da lista se a origem não existir.
-6. **Listas e tabelas**: filtrar, ordenar e paginar sem perder a posição; barra de filtros à vista. Tabela mais larga que a área: indicação visível de que há mais conteúdo ao lado, barra de rolagem alcançável sem ir ao fim, e rolagem por teclado.
+5. **Pop-ups e painéis**: conteúdo e título estáveis até sumirem; ao abrir, foco adequado e seguro a cada diálogo (campo em formulários; título em leitura; "Cancelar" em confirmações destrutivas); ao fechar, foco na origem ou, se ela não existir, na linha do registo ou no título da lista. Os 14 pop-ups e 6 painéis próprios recebem o mesmo comportamento e visual, sem migração.
+6. **Listas e tabelas**: filtrar, ordenar e paginar preservando contexto e filtros; se a página atual deixar de existir, vai para a última válida; barra de filtros à vista. Tabela mais larga que a área: indicação visível de que há mais conteúdo ao lado, barra de rolagem alcançável sem ir ao fim, e rolagem por teclado.
 10. **Estados provisórios**: nenhum cartão, ordem ou estado de conexão aparece antes de todas as leituras que o definem terminarem; até lá, carregamento.
 7. **Ações**: uma ação principal roxa por área; frequentes sempre visíveis; raras no menu "...", com nome "Ações de {registo}"; nenhuma ação removida.
 8. **Leitura**: texto informativo sem opacidade reduzida; contraste mínimo 4,5:1 nos dois temas.
@@ -33,7 +33,7 @@ Preserva a identidade e o movimento refinado atual. Não altera dados, permissõ
 | Botões | todas | "Contorno" e "secundário" idênticos | Regra 7 |
 | Selo de importação de integração | Ativos, Revisão de Acessos, Gap Analysis | Progresso medido | Só visual; por avaliar |
 
-Fora da escala (confirmado): 68 durações fixas, cerca de 10 ampliações à mão, 14 pop-ups e 6 painéis próprios.
+Fora da escala (confirmado): 68 durações fixas e cerca de 10 ampliações à mão.
 
 ## Cobertura por módulo
 
@@ -75,17 +75,16 @@ Fora da escala (confirmado): 68 durações fixas, cerca de 10 ampliações à m�
 - Regressão: testes existentes dos componentes partilhados antes e depois de cada onda, mais conferência de uma tela de cada módulo que os usa.
 - Integrações: só o aspecto dos cartões e selos; nenhuma ligação, importação ou envio é acionado, e nada é dado como validado.
 - Verificação com os componentes reais e dados fictícios; a conferência nas telas reais fica com você, salvo acesso de teste.
-- 29 testes já falhavam antes; ficam fora, mas comparo para não aumentarem.
+- 29 testes já falhavam antes; comparo para não aumentarem.
 
 ## Fora deste plano
 
-- Migrar os 14 pop-ups e 6 painéis próprios para os partilhados (só alinho o comportamento) e criar painel de detalhe onde não existe.
+- Migrar pop-ups e painéis próprios para os partilhados e criar painel de detalhe onde isso mudaria o fluxo.
 
 ## Detalhes técnicos
 
 - Regra 1: `AnimatedMetricValue` (`stat-strip.tsx`) e usos em `executive-summary`, `AkurisCharts`, `KpiTiny`, `MetricasPanel`, `bento/*`, `RelatorioDoFornecedor`, `CentroPrivacidadeTab`, `AlertsDetailDialog`; realce via `akuris-data-refresh`; sinal de atualização com `isFetching`; chaves de leitura já incluem `empresaId` e não há `placeholderData`.
 - Regra 2: `Skeleton`/`animate-pulse` em `Privacidade`, `PlanosAcao`, `Relatorios`, `Assessment`, `TemplatesManager`, dashboard, governança, projetos, configurações.
-- Regra 3: `duration-*` e `hover:scale-*` para `--motion-*`.
 - Regras 4 e 5: `dialog-shell.tsx`, `RecordDetailDrawer` (`Link` + fecho), `PageTransition`, `FornecedoresManager.handleOpenChange`.
 - Regra 6: `data-table.tsx`, `module-toolbar.tsx`, `useRouteScroll`; `table.tsx` (invólucro `overflow-auto` sem `tabIndex`/rótulo) e `RelatorioPreviewDialog` (invólucro duplicado).
 - Regra 10: `IntegrationHub` (leitura própria + `extraCards`) e `IntegrationCollections` (`query.isPending`, `ordered`); aguardar as duas antes de desenhar a grelha, sem tocar em `stateOf` nem nas conexões.
