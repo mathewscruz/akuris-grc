@@ -140,22 +140,45 @@ export function ItemAuditoriaFormDialog({
 
   const [gateData, setGateData] = useState<FormData | null>(null);
   const [justificativa, setJustificativa] = useState("");
+  const [trocaControlePendente, setTrocaControlePendente] = useState<{
+    value: string;
+    controle: any;
+  } | null>(null);
 
-  const handleControleChange = (value: string, controle?: any) => {
+  const aplicarControle = (value: string, controle: any, usarTextosDoControle: boolean) => {
     form.setValue("controle_vinculado_id", value);
     // Um item ligado a um controle usa o identificador canônico desse controle.
     // Isso evita que Auditoria mostre A-001 e Controles mostre CTRL-0042 para o
     // mesmo registro lógico.
-    if (controle) {
-      form.setValue("codigo", shortControleId(controle.id, controle.codigo), { shouldValidate: true });
+    form.setValue("codigo", shortControleId(controle.id, controle.codigo), { shouldValidate: true });
+    if (usarTextosDoControle) {
+      form.setValue("titulo", controle.nome, { shouldValidate: true });
+      form.setValue("descricao", controle.descricao || "");
     }
-    // Auto-preencher campos se controle selecionado e campos estão vazios
-    if (controle && !form.getValues("titulo")) {
-      form.setValue("titulo", controle.nome);
+  };
+
+  const handleControleChange = (value: string, controle?: any, controleAnterior?: any) => {
+    // Remover o vínculo não pode apagar textos já escritos no item.
+    if (!controle) {
+      form.setValue("controle_vinculado_id", value);
+      return;
     }
-    if (controle && !form.getValues("descricao") && controle.descricao) {
-      form.setValue("descricao", controle.descricao);
+
+    const tituloAtual = form.getValues("titulo") || "";
+    const descricaoAtual = form.getValues("descricao") || "";
+    const tituloDerivado = !tituloAtual.trim() || (
+      !!controleAnterior && tituloAtual === controleAnterior.nome
+    );
+    const descricaoDerivada = !descricaoAtual.trim() || (
+      !!controleAnterior && descricaoAtual === (controleAnterior.descricao || "")
+    );
+
+    if (!tituloDerivado || !descricaoDerivada) {
+      setTrocaControlePendente({ value, controle });
+      return;
     }
+
+    aplicarControle(value, controle, true);
   };
 
   /** O item passa a ser uma referência ao requisito: código e título vêm do framework. */
@@ -524,6 +547,42 @@ export function ItemAuditoriaFormDialog({
 
           </form>
         </Form>
+
+        <AlertDialog
+          open={!!trocaControlePendente}
+          onOpenChange={(open) => !open && setTrocaControlePendente(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t('govDialogs.itemAuditoriaFormDialog.trocaControleTitulo')}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('govDialogs.itemAuditoriaFormDialog.trocaControleDescricao')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                onClick={() => {
+                  const pendente = trocaControlePendente;
+                  setTrocaControlePendente(null);
+                  if (pendente) aplicarControle(pendente.value, pendente.controle, false);
+                }}
+              >
+                {t('govDialogs.itemAuditoriaFormDialog.trocaControleManter')}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const pendente = trocaControlePendente;
+                  setTrocaControlePendente(null);
+                  if (pendente) aplicarControle(pendente.value, pendente.controle, true);
+                }}
+              >
+                {t('govDialogs.itemAuditoriaFormDialog.trocaControleUsar')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         <AlertDialog open={!!gateData} onOpenChange={(o) => !o && setGateData(null)}>
           <AlertDialogContent>

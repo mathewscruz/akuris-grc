@@ -49,3 +49,8 @@
 ## Cobertura de testes de controles
 - [x] Cartão explica o que conta e separa "Último teste não aplicável" de "Sem teste"
 - [ ] Decisões de regra pendentes: rascunhos contam? inativos no total? último "Não aplicável" tira o controle dos testados?
+
+## Auditorias — validação e troca de controle
+- [x] Nome, tipo e período revalidam ao serem corrigidos, sem novo clique em Criar
+- [x] Troca de controle atualiza os campos automáticos e pede decisão antes de substituir textos editados
+- [x] Verificação isolada no navegador dos cinco fluxos; sem gravações no banco e sem novos testes de regressão, conforme solicitado

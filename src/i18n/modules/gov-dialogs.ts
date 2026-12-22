@@ -18,6 +18,10 @@ export const govDialogs = {
         vincularControleDescription: 'Selecione um controle existente ou deixe vazio para criar automaticamente um novo controle interno a partir deste item.',
         fieldCodigo: 'Código *',
         fieldPrioridade: 'Prioridade',
+        trocaControleTitulo: 'Trocar o controle vinculado?',
+        trocaControleDescricao: 'Há textos editados manualmente. Escolha se deseja preservá-los ou substituí-los pelo título e pela descrição do novo controle.',
+        trocaControleManter: 'Manter meus textos',
+        trocaControleUsar: 'Usar dados do novo controle',
       },
       controleDetalheDialog: {
         usuarioFallback: 'Usuário',
@@ -46,6 +50,10 @@ export const govDialogs = {
         vincularControleDescription: 'Select an existing control, or leave this empty to automatically create a new internal control from this item.',
         fieldCodigo: 'Code *',
         fieldPrioridade: 'Priority',
+        trocaControleTitulo: 'Change the linked control?',
+        trocaControleDescricao: 'Some text was edited manually. Choose whether to keep it or replace it with the new control’s title and description.',
+        trocaControleManter: 'Keep my text',
+        trocaControleUsar: 'Use new control data',
       },
       controleDetalheDialog: {
         usuarioFallback: 'User',

@@ -23,7 +23,7 @@ interface Controle {
 
 interface ControleSelectProps {
   value?: string;
-  onValueChange: (value: string, controle?: Controle) => void;
+  onValueChange: (value: string, controle?: Controle, controleAnterior?: Controle) => void;
   placeholder?: string;
 }
 
@@ -64,7 +64,8 @@ export function ControleSelect({
   const handleChange = (newValue: string) => {
     const actualValue = newValue === "_none" ? "" : newValue;
     const controle = controles.find((c) => c.id === actualValue);
-    onValueChange(actualValue, controle);
+    const controleAnterior = controles.find((c) => c.id === (value || ""));
+    onValueChange(actualValue, controle, controleAnterior);
   };
 
   return (

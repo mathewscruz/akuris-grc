@@ -158,6 +158,28 @@ const AuditoriaDialog = ({ open, onOpenChange, auditoria, onSuccess }: Auditoria
     return Object.keys(newErrors).length === 0;
   };
 
+  const clearError = (field: string) => {
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const revalidatePeriodo = (inicio: Date | null, fim: Date | null) => {
+    const invalido = !!(inicio && fim && fim <= inicio);
+    setErrors((current) => {
+      const next = { ...current };
+      if (invalido) {
+        next.data_fim_prevista = t('controlesAuditorias.adValidationDataFim');
+      } else {
+        delete next.data_fim_prevista;
+      }
+      return next;
+    });
+  };
+
   /**
    * T4 · Gate — uma auditoria não fecha sem trabalho registado, e só fecha com
    * pendências se houver uma razão escrita, que fica gravada no registo.
@@ -281,7 +303,11 @@ const AuditoriaDialog = ({ open, onOpenChange, auditoria, onSuccess }: Auditoria
               <Input
                 id="nome"
                 value={formData.nome}
-                onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setFormData({ ...formData, nome: value });
+                  if (value.trim()) clearError('nome');
+                }}
                 className={errors.nome ? "border-destructive" : ""}
               />
               {errors.nome && <p className="text-sm text-destructive">{errors.nome}</p>}
@@ -291,7 +317,10 @@ const AuditoriaDialog = ({ open, onOpenChange, auditoria, onSuccess }: Auditoria
               <Label htmlFor="tipo">{t("controlesAuditorias.adFieldTipo")}</Label>
               <Select
                 value={formData.tipo}
-                onValueChange={(value) => setFormData({ ...formData, tipo: value })}
+                onValueChange={(value) => {
+                  setFormData({ ...formData, tipo: value });
+                  clearError('tipo');
+                }}
               >
                 <SelectTrigger className={errors.tipo ? "border-destructive" : ""}>
                   <SelectValue placeholder={t("controlesAuditorias.adTipoPlaceholder")} />
@@ -398,7 +427,11 @@ const AuditoriaDialog = ({ open, onOpenChange, auditoria, onSuccess }: Auditoria
                   <Calendar
                     mode="single"
                     selected={formData.data_inicio || undefined}
-                    onSelect={(date) => setFormData({ ...formData, data_inicio: date || null })}
+                    onSelect={(date) => {
+                      const inicio = date || null;
+                      setFormData({ ...formData, data_inicio: inicio });
+                      revalidatePeriodo(inicio, formData.data_fim_prevista);
+                    }}
                     initialFocus
                   />
                 </PopoverContent>
@@ -421,7 +454,11 @@ const AuditoriaDialog = ({ open, onOpenChange, auditoria, onSuccess }: Auditoria
                   <Calendar
                     mode="single"
                     selected={formData.data_fim_prevista || undefined}
-                    onSelect={(date) => setFormData({ ...formData, data_fim_prevista: date || null })}
+                    onSelect={(date) => {
+                      const fim = date || null;
+                      setFormData({ ...formData, data_fim_prevista: fim });
+                      revalidatePeriodo(formData.data_inicio, fim);
+                    }}
                     initialFocus
                   />
                 </PopoverContent>
