@@ -58,6 +58,10 @@ describe('evolução mensal do índice operacional', () => {
   it('sem data de início mostra só o que é conhecido', () => {
     expect(serieMensalIndice([], { mes: '2026-12-01', valor: 70 }, null, 'pt-BR')).toEqual([{ label: 'Dez/26', v: 70, repetido: false }]);
   });
+  it('mostra no máximo os últimos 6 meses', () => {
+    const serie = serieMensalIndice([{ mes: '2026-10-01', valor: 52 }], { mes: '2026-12-01', valor: 64 }, '2025-07-01', 'pt-BR');
+    expect(serie.map((p) => [p.label, p.v])).toEqual([['Jul/26', 52], ['Ago/26', 52], ['Set/26', 52], ['Out/26', 52], ['Nov/26', 52], ['Dez/26', 64]]);
+  });
   it('usa o mês em UTC', () => {
     expect(mesUtcAtual(new Date('2026-12-22T17:00:00Z'))).toBe('2026-12-01');
   });

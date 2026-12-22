@@ -65,11 +65,15 @@ export function mesUtcAtual(agora = new Date()): string {
   return `${agora.getUTCFullYear()}-${String(agora.getUTCMonth() + 1).padStart(2, '0')}-01`;
 }
 
+/** Quantos meses o gráfico do índice mostra, no máximo. */
+export const MESES_DO_INDICE = 6;
+
 /**
  * Evolução mensal do índice operacional desde o mês em que a empresa começou a
  * usar a plataforma. O mês corrente vale o índice calculado agora; um mês sem
  * valor guardado repete o valor conhecido mais próximo (o anterior, ou o
  * primeiro conhecido quando ainda não havia registo) — decisão do produto.
+ * Mostra no máximo os últimos 6 meses.
  */
 export function serieMensalIndice(
   guardados: { mes: string; valor: number | string }[],
@@ -93,5 +97,5 @@ export function serieMensalIndice(
     const raw = fmt.format(new Date(ano, m, 1)).replace('.', '');
     saida.push({ label: `${raw.charAt(0).toUpperCase()}${raw.slice(1)}/${String(ano).slice(2)}`, v: Math.max(0, Math.min(100, Math.round(ultimo))), repetido });
   }
-  return saida;
+  return saida.slice(-MESES_DO_INDICE);
 }
