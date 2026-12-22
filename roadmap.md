@@ -80,3 +80,9 @@
 - [x] Edição mostra base legal e titulares gravados (valor fora da lista aparece como "valor atual"); nada muda sem guardar
 - [x] Cartão explica que conta só tratamentos ativos; sem flash de "Novo" ao cancelar
 - [x] Sem testes nem navegador, conforme solicitado
+
+## Privacidade — Solicitações de titular
+- [x] Criação e edição internas mostram tipo e contato pendente juntos, junto aos campos e com foco; nome ou e-mail continua suficiente
+- [x] Rótulos internos e orientação deixam explícito que nome e e-mail são alternativas; espaços vazios não contam
+- [x] Envio e consulta no portal público têm erros junto aos campos e foco, sem mudar suas regras; função pública e RPCs conferidos sem alteração
+- [x] Compilação sem erros; sem testes, navegador, alterações de registros ou publicação, conforme solicitado

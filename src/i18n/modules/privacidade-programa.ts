@@ -354,6 +354,11 @@ export const privacidadePrograma = {
         enviando: "Enviando...",
         erro: "Não foi possível enviar a solicitação.",
         preencha: "Preencha os campos obrigatórios e confirme a declaração.",
+        direitoObrigatorio: "Selecione o direito que deseja exercer.",
+        nomeObrigatorio: "Informe seu nome completo.",
+        emailObrigatorio: "Informe seu e-mail para contato.",
+        detalhesObrigatorios: "Descreva sua solicitação.",
+        aceiteObrigatorio: "Confirme a declaração para enviar.",
         recebida: "Solicitação recebida",
         recebidaDesc:
           "Guarde o protocolo abaixo. A organização continuará o atendimento pelo canal informado.",
@@ -366,6 +371,7 @@ export const privacidadePrograma = {
         consultarAcao: "Consultar andamento",
         consultando: "Consultando...",
         protocoloInvalido: "Informe um protocolo válido.",
+        consultaEmailInvalido: "Informe um e-mail válido usado no envio.",
         naoEncontrada:
           "Não encontramos uma solicitação com este protocolo e e-mail.",
         resultado: "Andamento da solicitação",
@@ -706,6 +712,11 @@ export const privacidadePrograma = {
         enviando: "Submitting...",
         erro: "The request could not be submitted.",
         preencha: "Complete the required fields and confirm the declaration.",
+        direitoObrigatorio: "Select the right you want to exercise.",
+        nomeObrigatorio: "Enter your full name.",
+        emailObrigatorio: "Enter your contact email.",
+        detalhesObrigatorios: "Describe your request.",
+        aceiteObrigatorio: "Confirm the declaration to submit.",
         recebida: "Request received",
         recebidaDesc:
           "Keep the reference below. The organisation will continue through the contact channel provided.",
@@ -718,6 +729,7 @@ export const privacidadePrograma = {
         consultarAcao: "Check progress",
         consultando: "Checking...",
         protocoloInvalido: "Enter a valid reference.",
+        consultaEmailInvalido: "Enter a valid email used when submitting.",
         naoEncontrada:
           "We could not find a request matching this reference and email.",
         resultado: "Request progress",

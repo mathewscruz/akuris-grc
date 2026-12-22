@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { DialogShell } from "@/components/ui/dialog-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,7 +98,18 @@ export function SolicitacaoTitularDialog({
     prazo_fonte: "legal",
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [validacaoTentada, setValidacaoTentada] = useState(false);
+  const tipoSolicitacaoRef = useRef<HTMLButtonElement>(null);
+  const titularNomeRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const tipoInvalido = !formData.tipo_solicitacao;
+  const titularInvalido = !titularNome.trim() && !titularEmail.trim();
+  const mostrarErroTipo = validacaoTentada && tipoInvalido;
+  const mostrarErroTitular = validacaoTentada && titularInvalido;
+  const descricaoTitular = mostrarErroTitular
+    ? "titular-contato-hint titular-contato-erro"
+    : "titular-contato-hint";
 
   /**
    * Os direitos são os da lei aplicável. Estavam seis escritos à mão, iguais
@@ -122,6 +133,8 @@ export function SolicitacaoTitularDialog({
 
   // Carregar dados existentes quando editar
   useEffect(() => {
+    if (!isOpen) return;
+    setValidacaoTentada(false);
     if (solicitacao) {
       const dadosTitular = solicitacao.dados_titular || {};
       setTitularNome(dadosTitular.nome || "");
@@ -195,30 +208,15 @@ export function SolicitacaoTitularDialog({
     try {
       setIsLoading(true);
 
-      // Validar campos obrigatórios
-      if (!formData.tipo_solicitacao) {
-        toast({
-          title: t(
-            "dadosDashboard.solicitacaoTitularDialog.toastCampoObrigatorioTitle",
-          ),
-          description: t(
-            "dadosDashboard.solicitacaoTitularDialog.toastCampoObrigatorioDescription",
-          ),
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (!titularNome && !titularEmail) {
-        toast({
-          title: t(
-            "dadosDashboard.solicitacaoTitularDialog.toastDadosTitularTitle",
-          ),
-          description: t(
-            "dadosDashboard.solicitacaoTitularDialog.toastDadosTitularDescription",
-          ),
-          variant: "destructive",
-        });
+      // A regra é tipo + pelo menos um contato. As duas pendências aparecem
+      // juntas para não obrigar o utilizador a descobrir uma por tentativa.
+      setValidacaoTentada(true);
+      if (tipoInvalido || titularInvalido) {
+        if (tipoInvalido) {
+          tipoSolicitacaoRef.current?.focus();
+        } else {
+          titularNomeRef.current?.focus();
+        }
         return;
       }
       if (
@@ -362,18 +360,24 @@ export function SolicitacaoTitularDialog({
           <h3 className="font-medium text-sm text-muted-foreground">
             {t("dadosDashboard.solicitacaoTitularDialog.sectionTitularTitle")}
           </h3>
+          <p id="titular-contato-hint" className="text-xs text-muted-foreground">
+            {t("dadosDashboard.solicitacaoTitularDialog.titularContatoHint")}
+          </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="titular_nome">
                 {t("dadosDashboard.solicitacaoTitularDialog.labelTitularNome")}
               </Label>
               <Input
+                ref={titularNomeRef}
                 id="titular_nome"
                 value={titularNome}
                 onChange={(e) => setTitularNome(e.target.value)}
                 placeholder={t(
                   "dadosDashboard.solicitacaoTitularDialog.placeholderTitularNome",
                 )}
+                aria-invalid={mostrarErroTitular}
+                aria-describedby={descricaoTitular}
               />
             </div>
             <div className="space-y-2">
@@ -388,9 +392,22 @@ export function SolicitacaoTitularDialog({
                 placeholder={t(
                   "dadosDashboard.solicitacaoTitularDialog.placeholderTitularEmail",
                 )}
+                aria-invalid={mostrarErroTitular}
+                aria-describedby={descricaoTitular}
               />
             </div>
           </div>
+          {mostrarErroTitular && (
+            <p
+              id="titular-contato-erro"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {t(
+                "dadosDashboard.solicitacaoTitularDialog.toastDadosTitularDescription",
+              )}
+            </p>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="titular_documento">
@@ -509,7 +526,14 @@ export function SolicitacaoTitularDialog({
                 setFormData({ ...formData, tipo_solicitacao: value })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger
+                ref={tipoSolicitacaoRef}
+                id="tipo_solicitacao"
+                aria-invalid={mostrarErroTipo}
+                aria-describedby={
+                  mostrarErroTipo ? "tipo-solicitacao-erro" : undefined
+                }
+              >
                 <SelectValue
                   placeholder={t(
                     "dadosDashboard.solicitacaoTitularDialog.placeholderTipoSolicitacao",
@@ -524,6 +548,17 @@ export function SolicitacaoTitularDialog({
                 ))}
               </SelectContent>
             </Select>
+            {mostrarErroTipo && (
+              <p
+                id="tipo-solicitacao-erro"
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {t(
+                  "dadosDashboard.solicitacaoTitularDialog.toastCampoObrigatorioDescription",
+                )}
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="canal_solicitacao">

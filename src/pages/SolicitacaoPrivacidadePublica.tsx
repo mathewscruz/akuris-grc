@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +42,28 @@ export default function SolicitacaoPrivacidadePublica() {
   const [consultando, setConsultando] = useState(false);
   const [erroConsulta, setErroConsulta] = useState("");
   const [resultadoConsulta, setResultadoConsulta] = useState<any>(null);
+  const [envioTentado, setEnvioTentado] = useState(false);
+  const tipoRef = useRef<HTMLButtonElement>(null);
+  const nomeRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const detalhesRef = useRef<HTMLTextAreaElement>(null);
+  const aceiteRef = useRef<HTMLButtonElement>(null);
+  const [consultaTentada, setConsultaTentada] = useState(false);
+  const consultaProtocoloRef = useRef<HTMLInputElement>(null);
+  const consultaEmailRef = useRef<HTMLInputElement>(null);
+
+  const mostrarErroTipo = envioTentado && !tipo;
+  const mostrarErroNome = envioTentado && !nome.trim();
+  const mostrarErroEmail = envioTentado && !email.trim();
+  const mostrarErroDetalhes = envioTentado && !detalhes.trim();
+  const mostrarErroAceite = envioTentado && !aceite;
+  const protocoloValido =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      consultaProtocolo.trim(),
+    );
+  const consultaEmailValido = consultaEmail.trim().includes("@");
+  const mostrarErroProtocolo = consultaTentada && !protocoloValido;
+  const mostrarErroConsultaEmail = consultaTentada && !consultaEmailValido;
 
   const portal = useQuery({
     queryKey: ["portal-privacidade-publico", slug],
@@ -66,8 +88,19 @@ export default function SolicitacaoPrivacidadePublica() {
     event.preventDefault();
     setErro("");
     if (website) return;
+    setEnvioTentado(true);
     if (!tipo || !nome.trim() || !email.trim() || !detalhes.trim() || !aceite) {
-      setErro(t("privacidadePrograma.publico.preencha"));
+      if (!tipo) {
+        tipoRef.current?.focus();
+      } else if (!nome.trim()) {
+        nomeRef.current?.focus();
+      } else if (!email.trim()) {
+        emailRef.current?.focus();
+      } else if (!detalhes.trim()) {
+        detalhesRef.current?.focus();
+      } else {
+        aceiteRef.current?.focus();
+      }
       return;
     }
     setEnviando(true);
@@ -103,12 +136,13 @@ export default function SolicitacaoPrivacidadePublica() {
     event.preventDefault();
     setErroConsulta("");
     setResultadoConsulta(null);
-    const protocoloValido =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        consultaProtocolo.trim(),
-      );
-    if (!protocoloValido || !consultaEmail.trim().includes("@")) {
-      setErroConsulta(t("privacidadePrograma.publico.protocoloInvalido"));
+    setConsultaTentada(true);
+    if (!protocoloValido || !consultaEmailValido) {
+      if (!protocoloValido) {
+        consultaProtocoloRef.current?.focus();
+      } else {
+        consultaEmailRef.current?.focus();
+      }
       return;
     }
     setConsultando(true);
@@ -241,7 +275,14 @@ export default function SolicitacaoPrivacidadePublica() {
                     {t("privacidadePrograma.publico.direito")} *
                   </Label>
                   <Select value={tipo} onValueChange={setTipo}>
-                    <SelectTrigger id="direito">
+                    <SelectTrigger
+                      ref={tipoRef}
+                      id="direito"
+                      aria-invalid={mostrarErroTipo}
+                      aria-describedby={
+                        mostrarErroTipo ? "direito-erro" : undefined
+                      }
+                    >
                       <SelectValue
                         placeholder={t(
                           "privacidadePrograma.publico.selecioneDireito",
@@ -256,6 +297,11 @@ export default function SolicitacaoPrivacidadePublica() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {mostrarErroTipo && (
+                    <p id="direito-erro" role="alert" className="text-sm text-destructive">
+                      {t("privacidadePrograma.publico.direitoObrigatorio")}
+                    </p>
+                  )}
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
@@ -263,23 +309,39 @@ export default function SolicitacaoPrivacidadePublica() {
                       {t("privacidadePrograma.publico.nome")} *
                     </Label>
                     <Input
+                      ref={nomeRef}
                       id="nome"
                       autoComplete="name"
                       value={nome}
                       onChange={(e) => setNome(e.target.value)}
+                      aria-invalid={mostrarErroNome}
+                      aria-describedby={mostrarErroNome ? "nome-erro" : undefined}
                     />
+                    {mostrarErroNome && (
+                      <p id="nome-erro" role="alert" className="text-sm text-destructive">
+                        {t("privacidadePrograma.publico.nomeObrigatorio")}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="email">
                       {t("privacidadePrograma.publico.email")} *
                     </Label>
                     <Input
+                      ref={emailRef}
                       id="email"
                       type="email"
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      aria-invalid={mostrarErroEmail}
+                      aria-describedby={mostrarErroEmail ? "email-erro" : undefined}
                     />
+                    {mostrarErroEmail && (
+                      <p id="email-erro" role="alert" className="text-sm text-destructive">
+                        {t("privacidadePrograma.publico.emailObrigatorio")}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -314,12 +376,22 @@ export default function SolicitacaoPrivacidadePublica() {
                     {t("privacidadePrograma.publico.detalhes")} *
                   </Label>
                   <Textarea
+                    ref={detalhesRef}
                     id="detalhes"
                     rows={5}
                     value={detalhes}
                     onChange={(e) => setDetalhes(e.target.value)}
                     placeholder={t("privacidadePrograma.publico.detalhesHint")}
+                    aria-invalid={mostrarErroDetalhes}
+                    aria-describedby={
+                      mostrarErroDetalhes ? "detalhes-erro" : undefined
+                    }
                   />
+                  {mostrarErroDetalhes && (
+                    <p id="detalhes-erro" role="alert" className="text-sm text-destructive">
+                      {t("privacidadePrograma.publico.detalhesObrigatorios")}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="justificativa">
@@ -342,14 +414,27 @@ export default function SolicitacaoPrivacidadePublica() {
                     onChange={(e) => setWebsite(e.target.value)}
                   />
                 </div>
-                <label className="flex items-start gap-3 rounded-lg border bg-muted/30 p-4 text-sm">
-                  <Checkbox
-                    className="mt-0.5"
-                    checked={aceite}
-                    onCheckedChange={(v) => setAceite(v === true)}
-                  />
-                  <span>{t("privacidadePrograma.publico.aceite")}</span>
-                </label>
+                <div className="space-y-2">
+                  <label className="flex items-start gap-3 rounded-lg border bg-muted/30 p-4 text-sm">
+                    <Checkbox
+                      ref={aceiteRef}
+                      id="aceite"
+                      className="mt-0.5"
+                      checked={aceite}
+                      onCheckedChange={(v) => setAceite(v === true)}
+                      aria-invalid={mostrarErroAceite}
+                      aria-describedby={
+                        mostrarErroAceite ? "aceite-erro" : undefined
+                      }
+                    />
+                    <span>{t("privacidadePrograma.publico.aceite")}</span>
+                  </label>
+                  {mostrarErroAceite && (
+                    <p id="aceite-erro" role="alert" className="text-sm text-destructive">
+                      {t("privacidadePrograma.publico.aceiteObrigatorio")}
+                    </p>
+                  )}
+                </div>
                 {erro && (
                   <p
                     role="alert"
@@ -380,28 +465,56 @@ export default function SolicitacaoPrivacidadePublica() {
               <form className="mt-5 space-y-4" onSubmit={consultar} noValidate>
                 <div className="space-y-2">
                   <Label htmlFor="consulta-protocolo">
-                    {t("privacidadePrograma.publico.protocolo")}
+                    {t("privacidadePrograma.publico.protocolo")} *
                   </Label>
                   <Input
+                    ref={consultaProtocoloRef}
                     id="consulta-protocolo"
                     autoComplete="off"
                     value={consultaProtocolo}
                     onChange={(event) =>
                       setConsultaProtocolo(event.target.value)
                     }
+                    aria-invalid={mostrarErroProtocolo}
+                    aria-describedby={
+                      mostrarErroProtocolo ? "consulta-protocolo-erro" : undefined
+                    }
                   />
+                  {mostrarErroProtocolo && (
+                    <p
+                      id="consulta-protocolo-erro"
+                      role="alert"
+                      className="text-sm text-destructive"
+                    >
+                      {t("privacidadePrograma.publico.protocoloInvalido")}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="consulta-email">
-                    {t("privacidadePrograma.publico.email")}
+                    {t("privacidadePrograma.publico.email")} *
                   </Label>
                   <Input
+                    ref={consultaEmailRef}
                     id="consulta-email"
                     type="email"
                     autoComplete="email"
                     value={consultaEmail}
                     onChange={(event) => setConsultaEmail(event.target.value)}
+                    aria-invalid={mostrarErroConsultaEmail}
+                    aria-describedby={
+                      mostrarErroConsultaEmail ? "consulta-email-erro" : undefined
+                    }
                   />
+                  {mostrarErroConsultaEmail && (
+                    <p
+                      id="consulta-email-erro"
+                      role="alert"
+                      className="text-sm text-destructive"
+                    >
+                      {t("privacidadePrograma.publico.consultaEmailInvalido")}
+                    </p>
+                  )}
                 </div>
                 {erroConsulta && (
                   <p
