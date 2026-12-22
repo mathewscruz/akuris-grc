@@ -139,7 +139,7 @@ export function IndiceTile({ delay }: { delay?: number }) {
           </div>
           <div className="mt-4 w-full shrink-0">
             {mensal.length > 0 && (
-              <div className="mt-2" role="img" aria-label={`${t('bento.index.trendTitle')}: ${mensal.map((p) => `${p.label} ${p.v}`).join(', ')}`}>
+              <div className="mt-2 translate-y-[2px]" role="img" aria-label={`${t('bento.index.trendTitle')}: ${mensal.map((p) => `${p.label} ${p.v}`).join(', ')}`}>
                 <GradientScoreArea data={mensal.map((p) => ({ label: p.label, value: p.v }))} height={150}
                   domain={[0, 100]} showValues showTooltip tooltipLabel={t('bento.index.title')} format={(n) => String(Math.round(n))} />
               </div>
@@ -222,7 +222,7 @@ export function RiscosTile({ delay }: { delay?: number }) {
               <span className="col-span-5 text-center">{t('bento.risks.prob')}</span>
             </div>
           </div>
-          <ul className="flex flex-wrap justify-between gap-3 text-sm">
+          <ul className="flex min-h-[34px] flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
             {(['low', 'medium', 'high', 'critical'] as const).map((s) => (
               <li key={s} className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full" style={{ backgroundColor: SEV_FILL[s] }} />
@@ -294,11 +294,12 @@ export function IncidentesTile({ emCurso, criticos, altos, medios, baixos, delay
   return (
     <BentoTile title={t('bento.incidents.title')} description={t('bento.incidents.desc')} href="/incidentes" delay={delay} className={className}>
       {(
-        <div className="flex flex-1 flex-col justify-center space-y-4">
-          <p className="flex items-baseline gap-3"><span className="text-5xl font-semibold leading-none tabular-nums"><CountUp value={emCurso} /></span><span className="text-sm text-muted-foreground">{t('bento.incidents.inProgress')}</span></p>
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-1 flex-col gap-4">
+          <p className="my-auto flex items-baseline gap-3"><span className="text-5xl font-semibold leading-none tabular-nums"><CountUp value={emCurso} /></span><span className="text-sm text-muted-foreground">{t('bento.incidents.inProgress')}</span></p>
+          {/* Rodapé de 34px, igual ao da legenda de Riscos e centrado na linha dos meses do Índice (eixo em px). */}
+          <div className="flex min-h-[34px] flex-wrap items-center gap-2">
             {chips.map((c) => (
-              <span key={c.k} className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm">
+              <span key={c.k} className="inline-flex h-[34px] items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 text-sm">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.c }} />
                 {t(`bento.incidents.${c.k}`)} <span className="tabular-nums" style={{ color: c.v ? c.c : undefined }}>{c.v}</span>
               </span>
