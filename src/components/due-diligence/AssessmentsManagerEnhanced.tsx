@@ -31,6 +31,7 @@ import { formatDateOnly, parseDataLocal } from '@/lib/date-utils';
 import { startOfDay } from 'date-fns';
 import { formatStatus } from '@/lib/text-utils';
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge';
+import { Chip } from '@/components/ui/chip';
 import { resolveDueDiligenceStatusTone, resolveScoreDueDiligenceTone } from '@/lib/status-tone';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -178,12 +179,13 @@ interface AssessmentsManagerEnhancedProps {
     fornecedorId?: string;
     fornecedorNome?: string;
   } | null;
+  onClearFilter?: () => void;
 }
 
 // Número de itens por página
 const ITEMS_PER_PAGE_OPTIONS = [10, 20, 50];
 
-export function AssessmentsManagerEnhanced({ filter, focoId }: AssessmentsManagerEnhancedProps = {}) {
+export function AssessmentsManagerEnhanced({ filter, focoId, onClearFilter }: AssessmentsManagerEnhancedProps = {}) {
   const { empresaId } = useEmpresaId();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useListState('assessmentSearch', '');
@@ -816,10 +818,16 @@ export function AssessmentsManagerEnhanced({ filter, focoId }: AssessmentsManage
     }
   };
 
+  const clearSupplierFilter = () => {
+    setSearchTerm('');
+    onClearFilter?.();
+  };
+
   const clearFilters = () => {
     setSearchTerm('');
     setStatusFilter('all');
     setCategoriaFilter('all');
+    onClearFilter?.();
   };
 
   const hasActiveFilters = searchTerm || statusFilter !== 'all' || categoriaFilter !== 'all';
@@ -866,7 +874,10 @@ export function AssessmentsManagerEnhanced({ filter, focoId }: AssessmentsManage
                     aria-label={t('dueDiligence.assessmentsManagerEnhanced.searchPlaceholder')}
                     placeholder={t('dueDiligence.assessmentsManagerEnhanced.searchPlaceholder')}
                     value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      if (filter) onClearFilter?.();
+                    }}
                   />
                 </div>
                 <div className="flex gap-2">
@@ -882,6 +893,24 @@ export function AssessmentsManagerEnhanced({ filter, focoId }: AssessmentsManage
                   </Button>
                 </div>
               </div>
+
+              {filter?.fornecedorNome && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Chip family="state" tone="rest" icon={<IconFilter />}>
+                    {t('dueDiligence.assessmentsManagerEnhanced.supplierFilterLabel', { fornecedor: filter.fornecedorNome })}
+                  </Chip>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={clearSupplierFilter}
+                  >
+                    <IconClose className="mr-1 h-3.5 w-3.5" />
+                    {t('dueDiligence.assessmentsManagerEnhanced.clearSupplierFilter')}
+                  </Button>
+                </div>
+              )}
 
               {showFilters && (
                 <div className="mt-3 bg-card rounded-lg p-3 flex items-center gap-4 flex-wrap border border-border">

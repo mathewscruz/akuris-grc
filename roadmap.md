@@ -33,6 +33,9 @@
 - [x] Perguntas: título obrigatório inclusive contra espaços, com erro no campo e foco na criação e edição
 - [x] Templates: nome obrigatório com erro persistente e foco; edição não vira "Novo Template" ao fechar
 - [x] Compilação sem erros; sem testes/navegador e sem gravações, conforme solicitado
+- [x] Fornecedores: nome vazio ou só espaços tem erro persistente no campo e foco, inclusive na edição
+- [x] Avaliações: filtro vindo do fornecedor fica explícito e removível; cancelar não apaga a pesquisa
+- [x] Compilação final sem erros; sem testes/navegador e sem gravações, conforme solicitado
 - [ ] Decisão formal (aprovar/ressalvas/reprovar) gravada — precisa de novos campos na base
 - [ ] Pedir evidências só das perguntas fracas, com aviso no sino
 - [ ] Comparação com a avaliação anterior

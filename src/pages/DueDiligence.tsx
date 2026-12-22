@@ -138,7 +138,11 @@ export default function DueDiligence() {
         </TabsContent>
 
         <TabsContent value="assessments" className="space-y-6">
-          <AssessmentsManagerEnhanced filter={assessmentFilter} focoId={focoAvaliacao} />
+          <AssessmentsManagerEnhanced
+            filter={assessmentFilter}
+            focoId={focoAvaliacao}
+            onClearFilter={() => setAssessmentFilter(null)}
+          />
         </TabsContent>
 
         <TabsContent value="templates" className="space-y-6">

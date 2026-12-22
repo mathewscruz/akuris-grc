@@ -158,6 +158,8 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
   const [detalheFornecedor, setDetalheFornecedor] = useState<any>(null);
   const { data: fornLig, isLoading: fornLigLoading } = useFornecedorLigacoes(detalheFornecedor?.id);
   const [editingFornecedor, setEditingFornecedor] = useState<Fornecedor | null>(null);
+  const [nomeErro, setNomeErro] = useState(false);
+  const nomeRef = useRef<HTMLInputElement>(null);
   const [localSearch, setLocalSearch] = useListState('supplierSearch', '');
   const searchTerm = headerSearch ?? localSearch;
   const setSearchTerm = onHeaderSearchChange ?? setLocalSearch;
@@ -193,6 +195,10 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
 
   // A página abre o diálogo de criar a partir do seu cabeçalho.
   useImperativeHandle(ref, () => ({ abrirNovo: () => setDialogOpen(true) }), []);
+
+  useEffect(() => {
+    if (formData.nome.trim()) setNomeErro(false);
+  }, [formData.nome]);
 
   // Fetch fornecedores with assessment stats
   const { data: fornecedores = [], isLoading, isError, refetch } = useQuery({
@@ -373,6 +379,7 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
 
   const resetForm = () => {
     setFormData({ nome: '', email: '', cnpj: '', telefone: '', endereco: '', contato_responsavel: '', observacoes: '', categoria: '', tipo: 'pessoa_juridica', avaliacao_risco: 'nao_avaliado', consultaReceita: null });
+    setNomeErro(false);
   };
 
   const handleEdit = (fornecedor: Fornecedor) => {
@@ -407,7 +414,8 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nome.trim()) {
-      toast({ title: t('dueDiligence.fornecedoresManager.toastCreateErrorTitle'), description: t('dueDiligence.fornecedoresManager.nameRequired'), variant: "destructive" });
+      setNomeErro(true);
+      nomeRef.current?.focus();
       return;
     }
     if (editingFornecedor) {
@@ -638,7 +646,20 @@ export const FornecedoresManager = forwardRef<FornecedoresManagerHandle, Props>(
                   <h3 className="border-b border-border/60 pb-2 text-micro font-semibold uppercase tracking-[0.11em] text-muted-foreground">{t('dueDiligence.fornecedoresManager.secaoIdentificacao')}</h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><div className="sm:col-span-2 space-y-2">
                     <Label htmlFor="nome">{t('dueDiligence.fornecedoresManager.fieldName').replace(' *', '')} <span className="ml-0.5 text-primary">*</span></Label>
-                    <Input id="nome" value={formData.nome} onChange={(e) => setFormData({ ...formData, nome: e.target.value })} required />
+                    <Input
+                      ref={nomeRef}
+                      id="nome"
+                      value={formData.nome}
+                      onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                      required
+                      aria-invalid={nomeErro}
+                      aria-describedby={nomeErro ? 'nome-fornecedor-erro' : undefined}
+                    />
+                    {nomeErro && (
+                      <p id="nome-fornecedor-erro" role="alert" className="text-sm text-destructive">
+                        {t('dueDiligence.fornecedoresManager.nameRequired')}
+                      </p>
+                    )}
                   </div><div className="sm:col-span-2">
                     <ConsultaReceita
                       cnpj={formData.cnpj}
