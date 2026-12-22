@@ -307,8 +307,8 @@ export function RiscoDetailDrawer({ risco, open, onOpenChange, onEdit, onAccept,
               {/* Tiles de contexto */}
               <section className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <StatTile icon={<IconMoney />} label={t('fin.riscos.exposicao')} value={exposicao !== null ? formatMoedaEmpresa(exposicao, true) : '—'} />
-                <StatTile icon={<IconShield />} label={t('cardsKpi.sweep.riscos.tratamentos')} value={`${tratStats.concluidos}/${tratStats.total}`} />
-                <StatTile icon={<IconLayers />} label="Controles mitigadores" value={String(detail?.controles.length ?? 0)} />
+                <StatTile icon={<IconShield />} label={t('cardsKpi.sweep.riscos.tratamentos')} value={isLoading ? '…' : `${tratStats.concluidos}/${tratStats.total}`} />
+                <StatTile icon={<IconLayers />} label="Controles mitigadores" value={isLoading ? '…' : String(detail?.controles.length ?? 0)} />
               </section>
 
               {/* Exposição financeira + evolução do risco */}

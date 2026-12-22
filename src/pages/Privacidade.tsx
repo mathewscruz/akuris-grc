@@ -49,6 +49,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { formatDateOnly, parseDataLocal } from "@/lib/date-utils";
+import { contarSolicitacoesEmCurso, estadosForaDaLista, foiRespondidaComAtraso, isSolicitacaoEncerrada } from "@/lib/metrics/solicitacoes";
 import { startOfDay, differenceInDays } from "date-fns";
 import { formatStatus } from "@/lib/text-utils";
 import { rotuloCategoriaDados } from "@/lib/dados-categorias";
@@ -312,9 +313,8 @@ export default function Privacidade() {
         ...s,
         tipo_solicitacao: normalizarTipoSolicitacao(s.tipo_solicitacao),
       }));
-      const pendentes = allSolicitacoes.filter(
-        (s: any) => !["atendida", "rejeitada"].includes(s.status),
-      ).length;
+      // Em curso = tudo o que não está encerrado (ver lib/metrics/solicitacoes).
+      const pendentes = contarSolicitacoesEmCurso(allSolicitacoes);
 
       return {
         dadosPessoais: dadosEnriquecidos,
@@ -479,7 +479,7 @@ export default function Privacidade() {
     // se chama "Fora do prazo (LGPD)".
     const inicioDeHoje = startOfDay(new Date());
     return solicitacoes.filter((s: any) => {
-      if (s.status === "atendida" || s.status === "rejeitada") return false;
+      if (isSolicitacaoEncerrada(s)) return false;
       const limite = s.prazo_resposta
         ? parseDataLocal(s.prazo_resposta)
         : s.data_solicitacao || s.created_at
@@ -862,8 +862,7 @@ export default function Privacidade() {
        */
       render: (value: string, row: any) => {
         if (!value) return <span className="text-muted-foreground">-</span>;
-        const encerrada =
-          row.status === "atendida" || row.status === "rejeitada";
+        const encerrada = isSolicitacaoEncerrada(row);
         const dias = differenceInDays(
           startOfDay(parseDataLocal(value)),
           startOfDay(new Date()),
@@ -871,6 +870,11 @@ export default function Privacidade() {
         return (
           <span className="inline-flex items-center gap-2">
             {formatDateOnly(value)}
+            {foiRespondidaComAtraso(row) && (
+              <StatusBadge tone="neutral">
+                {t("sweepDados.privacidade.respondidaComAtraso")}
+              </StatusBadge>
+            )}
             {!encerrada && dias < 0 && (
               <StatusBadge tone="destructive">
                 {t("sweepDados.privacidade.prazoVencido")}
@@ -965,6 +969,12 @@ export default function Privacidade() {
           value: "rejeitada",
           label: t("sweepDados.privacidade.statusSolicitacao.rejeitada"),
         },
+        // Estados gravados que o formulário atual não oferece ("Concluída",
+        // "Em andamento"): aparecem com o próprio nome, sem conversão.
+        ...estadosForaDaLista(solicitacoes, [
+          "pendente", "aguardando_identidade", "em_analise", "em_execucao",
+          "prorrogada", "atendida", "rejeitada",
+        ]).map((value) => ({ value, label: formatStatus(value) })),
       ],
       value: statusSolicitacoesFilter,
       onChange: setStatusSolicitacoesFilter,
@@ -1147,7 +1157,7 @@ export default function Privacidade() {
             // ROPA e zero dados catalogados — a tira inteira mostrava zero.
             {
               key: "ropa",
-              label: t("cardsKpi.privacidade.ropaRegistros"),
+              label: t("cardsKpi.privacidade.tratamentosAtivos"),
               value: stats.ropaAtivos,
               onClick: () => setActiveTab("ropa"),
             },
@@ -1155,6 +1165,7 @@ export default function Privacidade() {
               key: "solicitacoesPendentes",
               label: t("cardsKpi.privacidade.solicitacoesPendentes"),
               value: stats.solicitacoesPendentes,
+              hint: t("sweepDados.privacidade.pendentesLegenda"),
               drillDown: "privacidade",
             },
             {

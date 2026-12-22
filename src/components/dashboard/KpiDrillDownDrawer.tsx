@@ -1,3 +1,4 @@
+import { SOLICITACOES_ENCERRADAS_POSTGREST } from '@/lib/metrics/solicitacoes';
 import * as React from 'react';
 import { corteAltoValor, criticidadeAtivo, isAtivoAltoValor } from '@/lib/metrics/ativos';
 import { useNavigate } from 'react-router-dom';
@@ -411,7 +412,7 @@ const RECORTES: Record<string, Recorte> = {
   licencas_vencidas: {
     tabela: 'ativos_licencas', campos: 'id, nome, tipo_licenca, criticidade, data_vencimento',
     rota: '/ativos/licencas', icone: IconKey,
-    onde: (q) => q.lt('data_vencimento', todayIso()), ordem: ['data_vencimento', true],
+    onde: (q) => q.lt('data_vencimento', todayIso()).neq('status', 'cancelada'), ordem: ['data_vencimento', true],
     titulo: (x) => x.nome, sub: (x) => formatStatus(x.tipo_licenca || ''),
     estado: (x) => formatStatus(x.criticidade || ''), tom: () => 'destructive',
     quando: (x) => x.data_vencimento,
@@ -1040,10 +1041,8 @@ const buildConfig = (key: DrillDownKey, t: TFunc): DrillConfig => {
             .from('dados_solicitacoes_titular')
             .select('id, tipo_solicitacao, status, prazo_resposta')
             .eq('empresa_id', empresaId)
-            // O tile é "Solicitações pendentes" e a página conta
-            // `status === 'pendente'`. O `.neq('concluida')` não excluía nada:
-            // esta tabela não tem esse estado.
-            .eq('status', 'pendente')
+            // Mesmo corte do cartão: tudo o que ainda não foi encerrado.
+            .not('status', 'in', SOLICITACOES_ENCERRADAS_POSTGREST)
             .order('prazo_resposta', { ascending: true, nullsFirst: false })
             .limit(LIMITE_DO_RECORTE);
           if (error) throw error;
@@ -1081,7 +1080,7 @@ const buildConfig = (key: DrillDownKey, t: TFunc): DrillConfig => {
             .select('id, tipo_solicitacao, status, prazo_resposta')
             .eq('empresa_id', empresaId)
             // Encerradas não estão fora do prazo. É o mesmo corte da página.
-            .not('status', 'in', '(atendida,rejeitada)')
+            .not('status', 'in', SOLICITACOES_ENCERRADAS_POSTGREST)
             .lt('prazo_resposta', todayIso())
             .order('prazo_resposta', { ascending: true })
             .limit(LIMITE_DO_RECORTE);

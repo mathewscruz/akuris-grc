@@ -77,43 +77,48 @@ export function PlanoAcaoDialog({ open, onOpenChange, onSave, plano, loading, or
   const [initialSnapshot, setInitialSnapshot] = useState('');
 
   useEffect(() => {
-    if (plano) {
-      setTitulo(plano.titulo || '');
-      setDescricao(plano.descricao || '');
-      setStatus(plano.status || 'pendente');
-      setPrioridade(plano.prioridade || 'media');
-      setResponsavelId(plano.responsavel_id || '');
-      setPrazo(plano.prazo || null);
-      setModuloOrigem(plano.modulo_origem || 'manual');
-      setRegistroOrigemTitulo(plano.registro_origem_titulo || '');
-      setRegistroOrigemId(plano.registro_origem_id || '');
-      setObservacoes(plano.observacoes || '');
-    } else {
-      setTitulo(rascunho?.titulo ?? '');
-      setDescricao(rascunho?.descricao ?? '');
-      setStatus('pendente');
-      setPrioridade(rascunho?.prioridade ?? 'media');
-      // Preenchimento inteligente: quem cria costuma ser quem executa. O
-      // campo já vem preenchido com o usuário da sessão e pode ser trocado.
-      setResponsavelId(user?.id ?? '');
+    // Os valores iniciais são calculados uma vez e servem para as duas coisas:
+    // preencher o formulário e fotografar o estado inicial. Antes a fotografia
+    // era tirada dos estados ainda por atualizar, e um formulário acabado de
+    // abrir já contava como alterado.
+    const inicial = plano ? {
+      titulo: plano.titulo || '',
+      descricao: plano.descricao || '',
+      status: plano.status || 'pendente',
+      prioridade: plano.prioridade || 'media',
+      responsavelId: plano.responsavel_id || '',
+      prazo: plano.prazo || null,
+      moduloOrigem: plano.modulo_origem || 'manual',
+      registroOrigemTitulo: plano.registro_origem_titulo || '',
+      registroOrigemId: plano.registro_origem_id || '',
+      observacoes: plano.observacoes || '',
+    } : {
+      titulo: rascunho?.titulo ?? '',
+      descricao: rascunho?.descricao ?? '',
+      status: 'pendente',
+      prioridade: rascunho?.prioridade ?? 'media',
+      // Preenchimento inteligente: quem cria costuma ser quem executa.
+      responsavelId: user?.id ?? '',
       // Prazo sugerido pela prioridade — o usuário ajusta se quiser.
-      setPrazo(sugerirPrazoPorPrioridade(rascunho?.prioridade ?? 'media'));
-      setModuloOrigem(origemInicial?.modulo ?? 'manual');
-      setRegistroOrigemTitulo(origemInicial?.registroTitulo ?? '');
-      setRegistroOrigemId(origemInicial?.registroId ?? '');
-      setObservacoes('');
-    }
+      prazo: sugerirPrazoPorPrioridade(rascunho?.prioridade ?? 'media'),
+      moduloOrigem: origemInicial?.modulo ?? 'manual',
+      registroOrigemTitulo: origemInicial?.registroTitulo ?? '',
+      registroOrigemId: origemInicial?.registroId ?? '',
+      observacoes: '',
+    };
+    setTitulo(inicial.titulo);
+    setDescricao(inicial.descricao);
+    setStatus(inicial.status);
+    setPrioridade(inicial.prioridade);
+    setResponsavelId(inicial.responsavelId);
+    setPrazo(inicial.prazo);
+    setModuloOrigem(inicial.moduloOrigem);
+    setRegistroOrigemTitulo(inicial.registroOrigemTitulo);
+    setRegistroOrigemId(inicial.registroOrigemId);
+    setObservacoes(inicial.observacoes);
+    setInitialSnapshot(JSON.stringify(inicial));
     setActiveTab('identificacao');
   }, [plano, open, origemInicial, rascunho, user?.id]);
-
-  useEffect(() => {
-    if (open) {
-      setInitialSnapshot(
-        JSON.stringify({ titulo, descricao, status, prioridade, responsavelId, prazo, moduloOrigem, registroOrigemTitulo, registroOrigemId, observacoes })
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   const currentValues = {
     titulo, descricao, status, prioridade, responsavelId,

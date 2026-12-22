@@ -548,7 +548,9 @@ export default function PlanosAcao() {
       label: t('planosAcao.columnStatus'),
       sortable: true,
       render: (_: any, item: any) => {
-        const cfg = statusConfig[item._displayStatus] || statusConfig.pendente;
+        // Status de execução é o que foi gravado; o atraso vem do prazo e
+        // aparece à parte, ao lado da data.
+        const cfg = statusConfig[item.status] || statusConfig[item._displayStatus] || statusConfig.pendente;
         return <StatusBadge tone={cfg.tone}>{cfg.label}</StatusBadge>;
       },
     },
@@ -579,8 +581,13 @@ export default function PlanosAcao() {
         if (!val) return <span className="text-muted-foreground">-</span>;
         const isOverdue = item._displayStatus === 'atrasado';
         return (
-          <span className={isOverdue ? 'text-destructive font-medium' : ''}>
-            {formatDateOnly(val)}
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span className={isOverdue ? 'text-destructive font-medium' : ''}>{formatDateOnly(val)}</span>
+            {isOverdue && (
+              <StatusBadge tone="destructive">
+                {t('planosAcao.atrasadoHa', { n: Math.max(1, -differenceInDays(parseDataLocal(val), new Date())) })}
+              </StatusBadge>
+            )}
           </span>
         );
       },
@@ -691,6 +698,10 @@ export default function PlanosAcao() {
           { key: 'concluidos', label: t('planosAcao.statCompleted'), value: stats.concluidos, breakdown: [{ label: t('planosAcao.statCompleted'), value: stats.concluidos, tone: 'low' }, { label: t('experience.stripOpen'), value: Math.max(0, stats.total - stats.concluidos), tone: 'rest' }], onClick: () => { setStatusFilter('concluido'); setViewMode('lista'); } },
         ]}
       />
+
+      {(Boolean(search.trim()) || statusFilter !== 'todos' || prioridadeFilter !== 'todos') && (
+        <p role="note" className="text-xs text-muted-foreground">{t('planosAcao.indicadoresGlobais')}</p>
+      )}
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>

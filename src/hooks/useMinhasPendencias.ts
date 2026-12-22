@@ -1,3 +1,4 @@
+import { SOLICITACOES_ENCERRADAS_POSTGREST } from '@/lib/metrics/solicitacoes';
 /**
  * useMinhasPendencias — o que está atribuído a MIM.
  *
@@ -275,7 +276,7 @@ export function useMinhasPendencias() {
         .select('id, tipo_solicitacao, prazo_resposta, status')
         .eq('empresa_id', empresaId!)
         .eq('responsavel_analise', userId!)
-        .not('status', 'in', '(atendida,rejeitada)').order('id', { ascending: true }).range(from, to).abortSignal(signal), signal);
+        .not('status', 'in', SOLICITACOES_ENCERRADAS_POSTGREST).order('id', { ascending: true }).range(from, to).abortSignal(signal), signal);
       if (error) throw error;
       return (data ?? []).map((s: any) => ({
         id: `titular-${s.id}`,

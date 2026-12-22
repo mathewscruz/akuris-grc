@@ -6,7 +6,7 @@
  * Atividade. Todas as props novas são opcionais: quem só passa `fields`
  * continua a funcionar.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -83,6 +83,11 @@ interface Props {
   linksLoading?: boolean;
   timeline?: DetailTimelineItem[];
   actions?: React.ReactNode;
+  /** Barra larga de ações (várias ações com contagens): ocupa uma linha própria abaixo do título. */
+  actionsBar?: React.ReactNode;
+  /** Aba controlada por quem usa a ficha (opcional). */
+  tab?: string;
+  onTabChange?: (tab: string) => void;
   onPrev?: (() => void) | null;
   onNext?: (() => void) | null;
   createdBy?: string | null;
@@ -136,14 +141,28 @@ function Panel({ title, children, right }: { title: string; children: React.Reac
   );
 }
 
-export function RecordDetailDrawer({
+/**
+ * Enquanto a ficha fecha, quem a usa já limpou o registo — e a animação de
+ * saída mostrava o título genérico e uma ficha vazia. Guardamos o último
+ * conteúdo aberto e é ele que sai de cena.
+ */
+export function RecordDetailDrawer(props: Props) {
+  const last = useRef(props);
+  if (props.open) last.current = props;
+  const shown = props.open ? props : { ...last.current, open: false, onOpenChange: props.onOpenChange };
+  return <RecordDetailView {...shown} />;
+}
+
+function RecordDetailView({
   open, onOpenChange, title, eyebrow, code, subtitle, icon: Icon, badges,
   fields = [], sections, kpis, alert, links, linksLoading, timeline,
-  actions, onPrev, onNext, createdBy, createdAt, updatedAt, children,
+  actions, actionsBar, tab: tabProp, onTabChange, onPrev, onNext, createdBy, createdAt, updatedAt, children,
 }: Props) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState('visao');
-  useEffect(() => { if (open) setTab('visao'); }, [open, title]);
+  const [tabInterna, setTabInterna] = useState('visao');
+  useEffect(() => { if (open) setTabInterna('visao'); }, [open, title]);
+  const tab = tabProp ?? tabInterna;
+  const setTab = (v: string) => { setTabInterna(v); onTabChange?.(v); };
 
   const groups: DetailSection[] = sections?.length ? sections : [{ title: t('detalheRegisto.visao'), fields }];
   const linkCount = (links || []).reduce((n, g) => n + g.items.length, 0);
@@ -160,17 +179,17 @@ export function RecordDetailDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-full flex-col bg-surface-1 p-0 sm:max-w-2xl">
         <SheetHeader className="space-y-0 border-b border-border/70 bg-popover px-5 pb-4 pt-5 text-left sm:px-6 sm:pt-6">
-          <div className="flex items-start gap-3 pr-10">
+          <div className="flex flex-wrap items-start gap-x-3 gap-y-2 pr-10">
             {Icon && (
               <span className="flex h-11 w-11 shrink-0 items-center justify-center text-primary">
                 <Icon className="h-6 w-6" />
               </span>
             )}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[10rem] flex-1">
               {eyebrowText && (
                 <p className="mb-1 truncate text-micro font-semibold uppercase tracking-[0.11em] text-muted-foreground">{eyebrowText}</p>
               )}
-              <SheetTitle className="text-xl leading-tight">{title || t('detalheRegisto.titulo')}</SheetTitle>
+              <SheetTitle className="break-words text-xl leading-tight">{title || t('detalheRegisto.titulo')}</SheetTitle>
               {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
             </div>
             {(actions || onPrev || onNext) && (
@@ -190,6 +209,7 @@ export function RecordDetailDrawer({
             )}
           </div>
           {badges && <div className={cn('flex flex-wrap items-center gap-2.5 pb-1 pt-3.5', Icon && 'sm:pl-14')}>{badges}</div>}
+          {actionsBar && <div data-testid="detail-actions-bar" className="pt-3.5">{actionsBar}</div>}
         </SheetHeader>
 
         <ScrollArea className="flex-1">

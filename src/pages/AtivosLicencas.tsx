@@ -29,6 +29,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { resolveCriticidadeTone, resolveItemStatusTone } from '@/lib/status-tone';
 import { RecordDetailDrawer, recordNav } from '@/components/common/RecordDetailDrawer';
 import { diasAte, estadoVencimento } from '@/lib/detalhe-alertas';
+import { diasParaVencerLicenca, isLicencaCancelada, isLicencaComDataVencida } from '@/lib/metrics/licencas';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useEmpresaMoeda } from '@/hooks/useEmpresaMoeda';
 
@@ -208,7 +209,9 @@ export default function AtivosLicencas() {
     const filtered = licencas.filter(licenca => {
       const matchesSearch = matchesText(searchTerm, licenca.nome, licenca.tipo_licenca, licenca.fornecedor);
       
-      const matchesStatus = statusFilter === 'todos' || licenca.status === statusFilter;
+      // 'data_vencida' não é um status cadastrado: é o mesmo corte do cartão.
+      const matchesStatus = statusFilter === 'todos'
+        || (statusFilter === 'data_vencida' ? isLicencaComDataVencida(licenca) : licenca.status === statusFilter);
       const matchesCriticidade = criticidadeFilter === 'todos' || severidadeDeFaixas(licenca.criticidade) === criticidadeFilter;
       const matchesTipo = tipoFilter === 'todos' || licenca.tipo_licenca === tipoFilter;
 
@@ -273,7 +276,17 @@ export default function AtivosLicencas() {
       mobilePriority: 1,
       label: t('sweepDados.ativos.colDataVencimento'),
       sortable: true,
-      render: (_: any, licenca: Licenca) => formatDateOnly(licenca.data_vencimento)
+      render: (_: any, licenca: Licenca) => {
+        const dias = diasParaVencerLicenca(licenca);
+        return (
+          <span className="inline-flex items-center gap-2">
+            {formatDateOnly(licenca.data_vencimento)}
+            {isLicencaComDataVencida(licenca) && licenca.status !== 'vencida' && dias !== null && (
+              <StatusBadge tone="destructive">{t('sweepDados.ativos.venceuHa', { n: -dias })}</StatusBadge>
+            )}
+          </span>
+        );
+      }
     },
     {
       key: 'valor_renovacao',
@@ -347,6 +360,7 @@ export default function AtivosLicencas() {
           { value: 'a_vencer', label: t('sweepDados.ativos.statusAVencer') },
           { value: 'em_renovacao', label: t('fin.licencas.emRenovacao') },
           { value: 'cancelada', label: t('sweepDados.ativos.statusCancelada') },
+          { value: 'data_vencida', label: t('sweepDados.ativos.filtroDataVencida') },
       ]
     },
     {
@@ -401,7 +415,7 @@ export default function AtivosLicencas() {
         error={isError || statsError}
         loading={statsLoading}
         items={[
-          { key: 'total', label: t('cardsKpi.licencas.totalLicencas'), value: stats?.total ?? 0, drillDown: 'ativos_licencas', breakdown: [{ label: t('experience.stripOnTrack'), value: Math.max(0, (stats?.total ?? 0) - ((stats?.vencendo30dias ?? 0) + (stats?.vencidas ?? 0))), tone: 'done' }, { label: t('residuos.geral.vencendo30'), value: stats?.vencendo30dias ?? 0, tone: 'medium' }, { label: t('sweepDados.ativos.kpiVencidasTitle'), value: stats?.vencidas ?? 0, tone: 'critical' }] },
+          { key: 'total', label: t('cardsKpi.licencas.totalLicencas'), value: stats?.total ?? 0, drillDown: 'ativos_licencas', breakdown: [{ label: t('experience.stripOnTrack'), value: stats?.emDia ?? 0, tone: 'done' }, { label: t('residuos.geral.vencendo30'), value: stats?.vencendo30dias ?? 0, tone: 'medium' }, { label: t('sweepDados.ativos.kpiVencidasTitle'), value: stats?.vencidas ?? 0, tone: 'critical' }, ...((stats?.canceladas ?? 0) > 0 ? [{ label: t('sweepDados.ativos.canceladasFora'), value: stats?.canceladas ?? 0, tone: 'muted' as const }] : [])] },
           { key: 'ativas', label: t('cardsKpi.licencas.licencasAtivas'), value: stats?.ativas ?? 0, drillDown: 'licencas_ativas' },
           { key: 'aVencer', label: t('residuos.geral.vencendo30'), value: stats?.vencendo30dias ?? 0, tone: 'warning', drillDown: 'licencas_a_vencer' },
           { key: 'vencidas', label: t('sweepDados.ativos.kpiVencidasTitle'), value: stats?.vencidas ?? 0, tone: 'destructive', drillDown: 'licencas_vencidas' },
@@ -529,7 +543,7 @@ export default function AtivosLicencas() {
           { label: t('detalheRegisto.kQuantidade'), value: detalheLicenca.quantidade_licencas ?? '—' },
           { label: t('detalheRegisto.valorRenovacao'), value: detalheLicenca.valor_renovacao != null ? formatMoedaEmpresa(detalheLicenca.valor_renovacao) : '—' },
         ] as any; })() : undefined}
-        alert={detalheLicenca ? (() => { const e = estadoVencimento(detalheLicenca.data_vencimento); const d = diasAte(detalheLicenca.data_vencimento) ?? 0;
+        alert={detalheLicenca && !isLicencaCancelada(detalheLicenca) ? (() => { const e = estadoVencimento(detalheLicenca.data_vencimento); const d = diasAte(detalheLicenca.data_vencimento) ?? 0;
           if (e === 'vencido') return { tone: 'danger' as const, title: t('detalheRegisto.alertaVencido'), body: t('detalheRegisto.alertaVencidoBody', { n: -d }) };
           if (e === 'aVencer') return { tone: 'warning' as const, title: t('detalheRegisto.alertaAVencer', { n: d }), body: t('detalheRegisto.alertaAVencerBody') };
           return null; })() : null}

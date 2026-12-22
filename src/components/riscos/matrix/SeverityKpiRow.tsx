@@ -104,9 +104,11 @@ interface Props {
   counts: Record<SevKey, number>;
   trends?: Partial<Record<SevKey, ItemTrend>>;
   onSelect?: (sev: SevKey) => void;
+  /** Quantos dos riscos contados ainda são rascunho (o total inclui-os). */
+  rascunhos?: number;
 }
 
-export function SeverityKpiRow({ counts, trends, onSelect }: Props) {
+export function SeverityKpiRow({ counts, trends, onSelect, rascunhos = 0 }: Props) {
   const { t } = useLanguage();
   const sevs: SevKey[] = ['critico', 'alto', 'medio', 'baixo'];
   const series = useSeriesPorGravidade();
@@ -171,7 +173,11 @@ export function SeverityKpiRow({ counts, trends, onSelect }: Props) {
     hero: true,
     label: t('riscosVisoes.matrix.severityKpiRow.totalLabel'),
     value: total,
-    caption: t('riscosVisoes.matrix.severityKpiRow.totalCaption'),
+    // O total conta todo risco não arquivado. Com rascunhos, a legenda diz
+    // quantos são — sem isso, gravar um rascunho mudava o número sem explicação.
+    caption: rascunhos > 0
+      ? t('riscosVisoes.matrix.severityKpiRow.totalCaptionRascunhos', { n: rascunhos })
+      : t('riscosVisoes.matrix.severityKpiRow.totalCaption'),
     breakdown: sevs.map((sev) => ({ label: t(`riscosVisoes.matrix.severityKpiRow.labels.${sev}`), value: counts[sev] ?? 0, tone: SEV_DOT[sev] })),
   };
 

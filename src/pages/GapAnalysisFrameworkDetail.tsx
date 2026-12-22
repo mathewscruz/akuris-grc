@@ -7,7 +7,7 @@ import { fasesDe, chaveDoFramework } from '@/lib/gap-fases';
 import { escopoDe } from '@/lib/gap-escopo';
 import { provasPorRequisito } from '@/lib/gap-provas';
 import { HerancaCrossFramework } from '@/components/gap-analysis/v2/HerancaCrossFramework';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { IconDownload, IconMore, IconChevronLeft, IconChart, IconHelp, IconHistory, IconShieldCheck, IconFile } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -95,6 +95,9 @@ function GapAnalysisFrameworkDetailInner() {
   const [docDroppedFile, setDocDroppedFile] = useState<File | null>(null);
   const [visaoTabela, setVisaoTabela] = useState(false);
   const reqDrawer = useOptionalRequirementDrawer();
+  const location = useLocation();
+  /** Requisito de onde o usuário acabou de voltar: a lista reabre nele. */
+  const focoRequisito = (location.state as { focoRequisito?: string } | null)?.focoRequisito;
 
   /* Links antigos (?req=) — busca global, planos de ação, e-mails — vão direto
      para a página do requisito, que é o único lugar de edição. */
@@ -185,8 +188,9 @@ function GapAnalysisFrameworkDetailInner() {
             // números diferentes para a mesma categoria, a quarenta pixels um
             // do outro.
             ...calcularScoreFramework(reqsPorCategoria[categoria] || []),
-          }))
-          .sort((a, b) => a.categoria.localeCompare(b.categoria)),
+          })),
+        // Ordem da norma (a dos requisitos), não alfabética: a lateral e a
+        // lista de requisitos numeram as categorias pela mesma sequência.
       );
     } catch (e: any) {
       // Antes silenciávamos qualquer falha aqui, o que mascarava problemas de
@@ -640,6 +644,9 @@ function GapAnalysisFrameworkDetailInner() {
                 />
 
                 <div className="min-w-0 space-y-3">
+                  {activeCategoryFilter && (
+                    <p role="note" className="text-xs text-muted-foreground">{t('gapUi.cat.indicadoresGlobais')}</p>
+                  )}
                   {visaoTabela ? (
                   <div id="reqs-table" className="scroll-mt-4">
                     <GenericRequirementsTable
@@ -659,7 +666,8 @@ function GapAnalysisFrameworkDetailInner() {
                         empresaId={empresaId}
                         refreshKey={scoreRefreshKey}
                         categoriaAtiva={activeCategoryFilter}
-                        onAbrir={(id, sequence) => reqDrawer ? reqDrawer.openRequirement({ requirementId: id, empresaId, sequence, onSaved: handleScoreChange })  : navigate(`/gap-analysis/framework/${frameworkId}/requisito/${id}`)}
+                        focoRequisito={focoRequisito}
+                        onAbrir={(id, sequence) => reqDrawer ? reqDrawer.openRequirement({ requirementId: id, empresaId, sequence, onSaved: handleScoreChange })  : navigate(`/gap-analysis/framework/${frameworkId}/requisito/${id}`, { state: { sequence, from: location.pathname + location.search } })}
                       />
                     </div>
                   )}

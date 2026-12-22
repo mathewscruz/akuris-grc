@@ -19,6 +19,17 @@ import {
   IconHistory, IconEdit, IconDelete, IconChevronUp, IconChevronDown, IconPlug, IconTag, IconShieldAlert,
 } from '@/components/icons';
 
+/**
+ * Título da primeira seção da ficha. Era sempre "Hardware", inclusive para um
+ * ativo do tipo Software.
+ */
+export function tituloDaSecaoPrincipal(tipo: string | null | undefined, isAws: boolean, temDispositivo = false) {
+  if (isAws) return 'ativoFicha.recurso';
+  if (tipo === 'software' || tipo === 'aplicacao') return 'ativoFicha.software';
+  if (tipo === 'hardware' || temDispositivo) return 'ativoFicha.hardware';
+  return 'ativoFicha.detalhesDoAtivo';
+}
+
 export interface AtivoFichaData {
   id: string;
   nome: string;
@@ -232,7 +243,7 @@ export const AtivoFicha: React.FC<Props> = ({
               </TabsList>
 
               <TabsContent value="detalhes" className="space-y-4">
-                <Section title={isAws ? t('ativoFicha.recurso') : t('ativoFicha.hardware')}>
+                <Section title={t(tituloDaSecaoPrincipal(ativo.tipo, isAws, !!attr.tipo_dispositivo))}>
                   <Field label={t('ativoFicha.tipo')} value={attr.tipo_dispositivo ?? attr.servico ?? tipoLabel(ativo.tipo)} />
                   <Field label={t('ativoFicha.situacao')} value={formatStatus(ativo.status)} />
                   <Field label={t('ativoFicha.marca')} value={attr.marca ?? ativo.fornecedor} />

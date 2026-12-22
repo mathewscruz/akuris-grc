@@ -80,6 +80,7 @@ export const riscosVisoes = {
         severityKpiRow: {
           totalLabel: 'Riscos ativos',
           totalCaption: 'riscos ativos',
+          totalCaptionRascunhos: 'não arquivados · inclui {n} em rascunho',
           faixa: { tratamento: 'Tratamento', controles: 'Controles ligados', aceites: 'Aceites', atrasados: 'Atrasados', atrasadosN: '{count} atrasados', emAndamento: 'Em andamento', planejados: 'Planejados', concluidos: 'Concluídos', ativos: 'Ativos', parciais: 'Parcialmente ativos', inativos: 'Inativos', aVencer: 'A vencer', aVencerN: '{count} a vencer', validos: 'Válidos', vencidos: 'Vencidos' },
           labels: {
             critico: 'Críticos',
@@ -190,6 +191,7 @@ export const riscosVisoes = {
         severityKpiRow: {
           totalLabel: 'Active risks',
           totalCaption: 'active risks',
+          totalCaptionRascunhos: 'not archived · includes {n} draft(s)',
           faixa: { tratamento: 'Treatment', controles: 'Linked controls', aceites: 'Acceptances', atrasados: 'Overdue', atrasadosN: '{count} overdue', emAndamento: 'In progress', planejados: 'Planned', concluidos: 'Completed', ativos: 'Active', parciais: 'Partially active', inativos: 'Inactive', aVencer: 'Expiring', aVencerN: '{count} expiring', validos: 'Valid', vencidos: 'Expired' },
           labels: {
             critico: 'Critical',

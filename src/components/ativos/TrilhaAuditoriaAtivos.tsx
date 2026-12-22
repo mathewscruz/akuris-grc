@@ -14,6 +14,10 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { formatarDiaParaDB, intlLocale } from '@/lib/date-utils';
 import { csvRow } from '@/lib/csv-utils';
+import { linhasDeValores } from '@/lib/trilha-valores';
+import { formatStatus } from '@/lib/text-utils';
+import { formatDateOnly } from '@/lib/date-utils';
+import { useEmpresaId } from '@/hooks/useEmpresaId';
 interface TrilhaAuditoriaProps {
   ativoId?: string;
   open: boolean;
@@ -38,6 +42,26 @@ interface AuditLog {
 const TrilhaAuditoriaAtivos: React.FC<TrilhaAuditoriaProps> = ({ ativoId, open, onOpenChange }) => {
   const { t } = useLanguage();
   const [filtroAcao, setFiltroAcao] = useState<string>('');
+  const { empresaId } = useEmpresaId();
+
+  /*
+    Nome do ativo e as manutenções dele. As manutenções não passam pela
+    auditoria (só as alterações do próprio ativo são registadas), por isso a
+    trilha lê-as da lista de manutenções e mostra-as como eventos.
+  */
+  const { data: contexto } = useQuery({
+    queryKey: ['trilha-ativo-contexto', empresaId, ativoId],
+    enabled: open && !!ativoId && !!empresaId,
+    queryFn: async () => {
+      const [ativo, manut] = await Promise.all([
+        supabase.from('ativos').select('nome').eq('empresa_id', empresaId!).eq('id', ativoId!).maybeSingle(),
+        supabase.from('ativos_manutencoes').select('id, tipo_manutencao, descricao, status, data_manutencao, created_at')
+          .eq('empresa_id', empresaId!).eq('ativo_id', ativoId!).order('created_at', { ascending: false }),
+      ]);
+      return { nome: ativo.data?.nome ?? null, manutencoes: manut.data ?? [] };
+    },
+  });
+  const manutencoes = !filtroAcao || filtroAcao === 'ALL' || filtroAcao === 'INSERT' ? (contexto?.manutencoes ?? []) : [];
 
   const { data: auditLogs = [], isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['audit-logs-ativos', ativoId, filtroAcao],
@@ -89,15 +113,6 @@ const TrilhaAuditoriaAtivos: React.FC<TrilhaAuditoriaProps> = ({ ativoId, open, 
     return fields.join(', ');
   };
 
-  const formatJsonData = (data: any) => {
-    if (!data) return 'N/A';
-    try {
-      return JSON.stringify(data, null, 2);
-    } catch {
-      return t('contratosAtivos.trilhaAuditoriaAtivos.invalidData');
-    }
-  };
-
   const getFieldDisplayName = (fieldName: string) => {
     const fieldMap: { [key: string]: string } = {
       nome: t('contratosAtivos.trilhaAuditoriaAtivos.fieldNome'),
@@ -116,7 +131,23 @@ const TrilhaAuditoriaAtivos: React.FC<TrilhaAuditoriaProps> = ({ ativoId, open, 
       cliente: t('contratosAtivos.trilhaAuditoriaAtivos.fieldCliente'),
       quantidade: t('contratosAtivos.trilhaAuditoriaAtivos.fieldQuantidade'),
     };
-    return fieldMap[fieldName] || fieldName;
+    return fieldMap[fieldName] || formatStatus(fieldName);
+  };
+
+  /** Valores em lista "campo: valor" — nunca JSON cru. */
+  const listaDeValores = (dados: any) => {
+    const linhas = linhasDeValores(dados, getFieldDisplayName, { locale: intlLocale(), sim: t('common.yes'), nao: t('common.no') });
+    if (linhas.length === 0) return <p className="text-sm text-muted-foreground">{t('contratosAtivos.trilhaAuditoriaAtivos.semValores')}</p>;
+    return (
+      <dl className="max-h-60 overflow-auto rounded-md bg-muted p-3 text-sm">
+        {linhas.map((l) => (
+          <div key={l.campo} className="flex gap-2 py-0.5">
+            <dt className="shrink-0 text-muted-foreground">{l.campo}:</dt>
+            <dd className="min-w-0 break-words font-medium">{l.valor}</dd>
+          </div>
+        ))}
+      </dl>
+    );
   };
 
   const exportLogs = () => {
@@ -147,7 +178,7 @@ const TrilhaAuditoriaAtivos: React.FC<TrilhaAuditoriaProps> = ({ ativoId, open, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{t('contratosAtivos.trilhaAuditoriaAtivos.title')}</DialogTitle>
+          <DialogTitle>{contexto?.nome ? t('contratosAtivos.trilhaAuditoriaAtivos.titleDoAtivo', { nome: contexto.nome }) : t('contratosAtivos.trilhaAuditoriaAtivos.title')}</DialogTitle>
           <DialogDescription>
             {t('contratosAtivos.trilhaAuditoriaAtivos.description')}
           </DialogDescription>
@@ -201,12 +232,32 @@ const TrilhaAuditoriaAtivos: React.FC<TrilhaAuditoriaProps> = ({ ativoId, open, 
                   {t('contratosAtivos.trilhaAuditoriaAtivos.tentarNovamente')}
                 </Button>
               </div>
-            ) : auditLogs.length === 0 ? (
+            ) : auditLogs.length === 0 && manutencoes.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 {t('contratosAtivos.trilhaAuditoriaAtivos.emptyState')}
               </div>
             ) : (
               <div className="space-y-4">
+                {manutencoes.length > 0 && (
+                  <Card data-testid="trilha-manutencoes">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-base">{t('contratosAtivos.trilhaAuditoriaAtivos.manutencoesTitulo', { n: manutencoes.length })}</CardTitle>
+                      <CardDescription>{t('contratosAtivos.trilhaAuditoriaAtivos.manutencoesDesc')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <ul className="divide-y divide-border/60 text-sm">
+                        {manutencoes.map((m: any) => (
+                          <li key={m.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                            <span className="font-medium">{m.descricao || formatStatus(m.tipo_manutencao || '')}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {[m.tipo_manutencao ? formatStatus(m.tipo_manutencao) : null, m.status ? formatStatus(m.status) : null, formatDateOnly(m.data_manutencao || m.created_at)].filter(Boolean).join(' · ')}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                )}
                 {auditLogs.map((log) => (
                   <Card key={log.id}>
                     <CardHeader className="pb-3">
@@ -264,17 +315,13 @@ const TrilhaAuditoriaAtivos: React.FC<TrilhaAuditoriaProps> = ({ ativoId, open, 
 
                           {log.old_values && (
                             <TabsContent value="anterior">
-                              <pre className="text-xs bg-muted p-3 rounded-md overflow-auto max-h-40">
-                                {formatJsonData(log.old_values)}
-                              </pre>
+                              {listaDeValores(log.old_values)}
                             </TabsContent>
                           )}
 
                           {log.new_values && (
                             <TabsContent value="novos">
-                              <pre className="text-xs bg-muted p-3 rounded-md overflow-auto max-h-40">
-                                {formatJsonData(log.new_values)}
-                              </pre>
+                              {listaDeValores(log.new_values)}
                             </TabsContent>
                           )}
                         </Tabs>

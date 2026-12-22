@@ -37,6 +37,7 @@ import { notificar } from '@/lib/notificar';
 import { exigirEscrita } from '@/lib/supabase-write';
 import { formatStatus } from '@/lib/text-utils';
 
+import { pendenciasDaEtapa, pendenciasParaFinalizar, resumoDasPendencias, type CampoPendente } from './risco-pendencias';
 const makeRiscoSchema = (t: (k: string) => string) => z.object({
   nome: z.string().min(1, t('fin.validacao.nomeObrigatorio')),
   codigo: z.string().trim().max(20).regex(/^$|^[A-Za-z0-9][A-Za-z0-9._-]*$/, t('fin.validacao.codigoInvalido')).optional(),
@@ -144,6 +145,7 @@ export function RiscoFormWizard({ risco, onSuccess, initialTab = 'identificacao'
         const valid = await form.trigger(fields as any);
         if (!valid) return;
       }
+      if (marcarPendenciasDaEtapa(activeTab)) return;
     }
     const nextIdx = direction === 'next' ? Math.min(idx + 1, TABS.length - 1) : Math.max(idx - 1, 0);
     setActiveTab(TABS[nextIdx]);
@@ -164,7 +166,27 @@ export function RiscoFormWizard({ risco, onSuccess, initialTab = 'identificacao'
       (tab) => REQUIRED_FIELDS_BY_TAB[tab],
     );
     const valid = requiredBeforeTarget.length === 0 || await form.trigger(requiredBeforeTarget as any);
-    if (valid) setActiveTab(target);
+    if (!valid) return;
+    // Probabilidade e impacto são opcionais no esquema (o rascunho aceita-os
+    // vazios), por isso `trigger` passava sempre. A etapa confere-os aqui.
+    for (const tab of TABS.slice(0, targetIdx)) {
+      if (marcarPendenciasDaEtapa(tab)) { setActiveTab(tab); return; }
+    }
+    setActiveTab(target);
+  };
+
+  const nomeDoCampoPendente = (c: CampoPendente) => ({
+    categoria_id: t('campos.risco.categoria'),
+    responsavel: t('fin.comum.responsavel'),
+    probabilidade_inicial: t('campos.risco.probabilidade'),
+    impacto_inicial: t('campos.risco.impacto'),
+  }[c]);
+  /** Marca no próprio campo o que falta na etapa; devolve true se faltar algo. */
+  const marcarPendenciasDaEtapa = (tab: TabKey) => {
+    const faltam = pendenciasDaEtapa(tab, form.getValues());
+    faltam.forEach((c) => form.setError(c, { type: 'required', message: t('ajustesModulos.riscoCampoNecessario') }));
+    if (faltam.length) toast.error(t('ajustesModulos.riscoEtapaIncompleta', { campos: faltam.map(nomeDoCampoPendente).join(', ') }));
+    return faltam.length > 0;
   };
 
   const riscoSchema = useMemo(() => makeRiscoSchema(t), [t]);
@@ -406,9 +428,18 @@ export function RiscoFormWizard({ risco, onSuccess, initialTab = 'identificacao'
     }
 
     const finalizandoRascunho = finalizar && (!risco || risco.status === 'rascunho');
-    if (finalizandoRascunho && (!data.categoria_id || !data.responsavel || !data.probabilidade_inicial || !data.impacto_inicial)) {
-      setActiveTab(!data.categoria_id || !data.responsavel ? 'identificacao' : 'avaliacao');
-      toast.error(t('ajustesModulos.riscoFinalizarIncompleto'));
+    const pendencias = finalizandoRascunho ? pendenciasParaFinalizar(data) : [];
+    if (pendencias.length > 0) {
+      // Todas as pendências de uma vez, por etapa, e marcadas em cada campo.
+      pendencias.forEach((p) => form.setError(p.campo, { type: 'required', message: t('ajustesModulos.riscoCampoNecessario') }));
+      setActiveTab(pendencias[0].etapa);
+      toast.error(t('ajustesModulos.riscoFinalizarFaltam', {
+        lista: resumoDasPendencias(
+          pendencias,
+          (e) => t(e === 'identificacao' ? 'ajustesModulos.riscoEtapaIdentificacao' : 'ajustesModulos.riscoEtapaAvaliacao'),
+          nomeDoCampoPendente,
+        ),
+      }));
       return;
     }
     if (finalizar && risco?.id && reavaliacaoInvalidaAceite(data) && !data.ultima_observacao_avaliacao?.trim()) {
@@ -929,7 +960,7 @@ export function RiscoFormWizard({ risco, onSuccess, initialTab = 'identificacao'
                     const categoriaEscolhida = categorias.find((c) => c.id === field.value);
                     return (
                     <FormItem>
-                      <FormLabel>{t('campos.risco.categoria')}</FormLabel>
+                      <FormLabel>{t('campos.risco.categoria')} <span className="font-normal text-muted-foreground">· {t('ajustesModulos.riscoNecessarioFinalizar')}</span></FormLabel>
                       {/*
                           O Select só monta depois de as categorias chegarem.
 
@@ -1004,7 +1035,7 @@ export function RiscoFormWizard({ risco, onSuccess, initialTab = 'identificacao'
                   name="responsavel"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('fin.comum.responsavel')}</FormLabel>
+                      <FormLabel>{t('fin.comum.responsavel')} <span className="font-normal text-muted-foreground">· {t('ajustesModulos.riscoNecessarioFinalizar')}</span></FormLabel>
                       <FormControl>
                         <UserSelect
                           value={field.value || ''}
@@ -1087,7 +1118,7 @@ export function RiscoFormWizard({ risco, onSuccess, initialTab = 'identificacao'
                   name="probabilidade_inicial"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('campos.risco.probabilidade')}</FormLabel>
+                      <FormLabel>{t('campos.risco.probabilidade')} <span className="font-normal text-muted-foreground">· {t('ajustesModulos.riscoNecessarioFinalizar')}</span></FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -1118,7 +1149,7 @@ export function RiscoFormWizard({ risco, onSuccess, initialTab = 'identificacao'
                   name="impacto_inicial"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('campos.risco.impacto')}</FormLabel>
+                      <FormLabel>{t('campos.risco.impacto')} <span className="font-normal text-muted-foreground">· {t('ajustesModulos.riscoNecessarioFinalizar')}</span></FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>

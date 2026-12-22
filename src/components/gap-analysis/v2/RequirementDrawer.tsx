@@ -19,6 +19,7 @@ import { RequirementReviewPanel } from '@/components/gap-analysis/RequirementRev
 import { sugerirStatus, contarEvidenciasEsperadas } from '@/lib/gap-analysis/sugerir-status';
 import { EvidenciasEsperadasLista, useMarcacoesEvidencia } from './EvidenciasEsperadasLista';
 import { contarAtendidos } from '@/lib/gap-analysis/evidencia-itens';
+import { avisoDaAvaliacao } from '@/lib/gap-analysis/aviso-avaliacao';
 import { scopedDraftKey } from '@/hooks/useWizardDraft';
 import { answerFingerprint, restoreRequirementDraft } from '@/lib/gap-analysis/requirement-draft';
 import { useAuth } from '@/components/AuthProvider';
@@ -329,6 +330,7 @@ export function RequirementDrawer({
 
   const marcacoesQuery = useMarcacoesEvidencia(open ? requirementId : null, empresaId);
   const arquivos = evidenciasQuery.data ?? [];
+  const avisoAvaliacao = avisoDaAvaliacao(evaluation.conformity_status, evaluation.observacoes, arquivos.length, evidenciasQuery.isLoading);
   const itensEsperados = parseItens(orientacao.evidencias);
   const estrutura = parseOrientacao(orientacao.texto);
   const temMaisComo = estrutura.estruturada && estrutura.extras.length > 0;
@@ -633,6 +635,12 @@ export function RequirementDrawer({
                     />
                   </div>
                 </section>
+
+                {avisoAvaliacao && (
+                  <p role="status" data-testid="aviso-avaliacao" className="rounded-md border border-border/70 border-l-[3px] border-l-warning bg-warning/[0.07] px-3 py-2 text-xs text-foreground">
+                    {t(avisoAvaliacao)}
+                  </p>
+                )}
 
                 <div className="mt-auto pt-2 space-y-2 sticky bottom-0 bg-popover pb-1">
                   <Button className="w-full h-11" onClick={() => handleSave(!!(nextId && onNavigate))} disabled={saving || !evaluation.conformity_status || precisaJustificativa}>

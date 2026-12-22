@@ -14,3 +14,5 @@ export * from './ativos';
 export * from './planos';
 export * from './documentos';
 export * from './requisitos';
+export * from './solicitacoes';
+export * from './licencas';

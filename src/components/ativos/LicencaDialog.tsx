@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 import { useEffect } from "react";
 import { IconSuccess } from '@/components/icons';
 import { useForm } from "react-hook-form";
@@ -127,9 +128,12 @@ export function LicencaDialog({ open, onOpenChange, licenca }: LicencaDialogProp
       form.reset();
     },
     onError: (error: any) => {
+      // A mensagem do banco ("null value in column…") não diz nada a quem
+      // está a preencher o formulário: fica no registo técnico.
+      logger.error('Erro ao guardar licença', { error: error?.message });
       toast({
         title: t('contratosAtivos.common.error'),
-        description: error.message,
+        description: t('contratosAtivos.licencaDialog.toastSaveError'),
         variant: "destructive",
       });
     },
@@ -156,6 +160,7 @@ export function LicencaDialog({ open, onOpenChange, licenca }: LicencaDialogProp
               <FormField
                 control={form.control}
                 name="nome"
+                rules={{ validate: (v: string) => !!String(v ?? '').trim() || t('contratosAtivos.licencaDialog.campoObrigatorio') }}
                 render={({ field }) => (
                   <FormItem className="col-span-2">
                     <FormLabel>{t('contratosAtivos.licencaDialog.labelName')}</FormLabel>
@@ -236,6 +241,7 @@ export function LicencaDialog({ open, onOpenChange, licenca }: LicencaDialogProp
               <FormField
                 control={form.control}
                 name="data_inicio"
+                rules={{ validate: (v: string) => !!String(v ?? '').trim() || t('contratosAtivos.licencaDialog.campoObrigatorio') }}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('contratosAtivos.licencaDialog.labelStartDate')}</FormLabel>
@@ -250,6 +256,7 @@ export function LicencaDialog({ open, onOpenChange, licenca }: LicencaDialogProp
               <FormField
                 control={form.control}
                 name="data_vencimento"
+                rules={{ validate: (v: string) => !!String(v ?? '').trim() || t('contratosAtivos.licencaDialog.campoObrigatorio') }}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('contratosAtivos.licencaDialog.labelExpirationDate')}</FormLabel>

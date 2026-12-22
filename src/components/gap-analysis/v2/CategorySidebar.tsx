@@ -52,7 +52,7 @@ export function CategorySidebar({ categories, active, onSelect, footer }: {
     <aside className="rounded-lg border border-border bg-card lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] flex flex-col" data-keep-frame>
       <header className="px-4 pt-4 pb-3 border-b border-border">
         <h2 className="text-sm font-semibold text-foreground">{t('executive.categories')}</h2>
-        <p className="text-xs text-muted-foreground">{t('gapUi.sidebar.count', { n: lista.length })}</p>
+        <p className="text-xs text-muted-foreground">{t('gapUi.sidebar.count', { n: lista.length })} · {t('gapUi.sidebar.legend')}</p>
         <label className="mt-3 flex items-center gap-2 rounded-md border border-border bg-background px-2.5 h-8">
           <IconSearch className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
           <input
@@ -66,7 +66,10 @@ export function CategorySidebar({ categories, active, onSelect, footer }: {
       </header>
       <nav className="flex-1 min-h-0 overflow-y-auto p-2 space-y-0.5">
         <Item id={undefined} label={t('gapUi.sidebar.all')} done={avaliados} of={total} score={total ? Math.round((avaliados / total) * 100) : 0} />
-        {lista.map((c, n) => {
+        {lista.map((c) => {
+          // Número pela posição na lista completa (ordem da norma): não muda
+          // com a busca nem quando uma categoria fica toda fora do escopo.
+          const n = categories.indexOf(c);
           const done = c.conforme + c.parcial + c.nao_conforme;
           return <Item key={c.categoria} id={c.filterCategory ?? c.categoria} label={`${n + 1}. ${c.categoria}`} done={done} of={c.total - c.nao_aplicavel} score={done ? c.score : null} />;
         })}

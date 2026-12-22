@@ -19,6 +19,8 @@ interface Props {
   empresaId: string;
   refreshKey?: number;
   categoriaAtiva?: string;
+  /** Requisito a reencontrar ao voltar da página dele. */
+  focoRequisito?: string;
   onAbrir: (requirementId: string, sequencia: string[]) => void;
 }
 
@@ -29,7 +31,7 @@ interface Linha {
 
 const limpar = (s: string | null) => (s ?? '').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim();
 
-export function RequisitosPorCategoria({ frameworkId, empresaId, refreshKey, categoriaAtiva, onAbrir }: Props) {
+export function RequisitosPorCategoria({ frameworkId, empresaId, refreshKey, categoriaAtiva, focoRequisito, onAbrir }: Props) {
   const { t, locale } = useLanguage();
   const en = String(locale).startsWith('en');
   const q = useQuery({
@@ -84,12 +86,18 @@ export function RequisitosPorCategoria({ frameworkId, empresaId, refreshKey, cat
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!grupos.length) return;
+    const doFoco = focoRequisito ? grupos.find((g) => g.itens.some((i) => i.id === focoRequisito)) : undefined;
+    if (doFoco) {
+      setAbertos(new Set([doFoco.nome]));
+      requestAnimationFrame(() => document.getElementById(`req-${focoRequisito}`)?.scrollIntoView({ block: 'center' }));
+      return;
+    }
     const alvo = categoriaAtiva ? grupos.find((g) => g.nome === categoriaAtiva || g.itens.some((i) => i.categoria === categoriaAtiva)) : grupos[0];
     if (alvo) {
       setAbertos(new Set([alvo.nome]));
       if (categoriaAtiva) requestAnimationFrame(() => document.getElementById(`cat-${grupos.indexOf(alvo)}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
-  }, [categoriaAtiva, grupos.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [categoriaAtiva, grupos.length, focoRequisito]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sequencia = useMemo(() => grupos.flatMap((g) => g.itens.map((i) => i.id)), [grupos]);
   const rotuloStatus = (s: string | null) => t(`gapUi.drawer.status.${s ?? 'nao_avaliado'}`);
@@ -116,24 +124,24 @@ export function RequisitosPorCategoria({ frameworkId, empresaId, refreshKey, cat
               <span className="hidden sm:block w-40 h-1.5 rounded-full bg-muted overflow-hidden">
                 <span className="block h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
               </span>
-              <span className="text-sm tabular-nums text-muted-foreground w-12 text-right">{g.feitos}/{g.total}</span>
+              <span className="text-sm tabular-nums text-muted-foreground text-right" title={t('gapUi.cat.conformesDeAplicaveis')}>{g.feitos}/{g.total} <span className="text-xs">{t('gapUi.cat.conformes')}</span></span>
             </button>
             {aberto && (
-              <div className="border-t border-border overflow-x-auto">
+              <div className="border-t border-border overflow-x-auto akuris-scroll-hint">
                 <table className="akuris-table w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-muted-foreground bg-muted/30">
                       <th className="px-5 py-2.5 font-medium w-32">ID</th>
                       <th className="px-3 py-2.5 font-medium">{t('gapUi.cat.requisito')}</th>
                       <th className="px-3 py-2.5 font-medium w-44">{t('gapUi.cat.status')}</th>
-                      <th className="px-3 py-2.5 font-medium w-52">{t('gapUi.cat.responsavel')}</th>
-                      <th className="px-3 py-2.5 font-medium w-28">{t('gapUi.cat.evidencias')}</th>
+                      <th className="hidden px-3 py-2.5 font-medium w-52 md:table-cell">{t('gapUi.cat.responsavel')}</th>
+                      <th className="hidden px-3 py-2.5 font-medium w-28 sm:table-cell">{t('gapUi.cat.evidencias')}</th>
                       <th className="w-10" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {g.itens.map((i) => (
-                      <tr key={i.id} onClick={() => onAbrir(i.id, sequencia)} className="cursor-pointer hover:bg-accent/40 transition-colors">
+                      <tr key={i.id} id={`req-${i.id}`} onClick={() => onAbrir(i.id, sequencia)} className="cursor-pointer hover:bg-accent/40 transition-colors">
                         <td className="px-5 py-3.5 font-mono text-xs text-muted-foreground tabular-nums">{i.codigo ?? '—'}</td>
                         <td className="px-3 py-3.5">
                           <p className="font-semibold text-foreground">{i.titulo}</p>
@@ -142,8 +150,8 @@ export function RequisitosPorCategoria({ frameworkId, empresaId, refreshKey, cat
                         <td className="px-3 py-3.5">
                           <StatusBadge tone={resolveConformityTone(i.status ?? 'nao_avaliado').tone}>{rotuloStatus(i.status)}</StatusBadge>
                         </td>
-                        <td className="px-3 py-3.5"><OwnerCell name={i.responsavel?.nome} photo={i.responsavel?.foto} emptyLabel={t('gapUi.cat.semResponsavel')} /></td>
-                        <td className="px-3 py-3.5">
+                        <td className="hidden px-3 py-3.5 md:table-cell"><OwnerCell name={i.responsavel?.nome} photo={i.responsavel?.foto} emptyLabel={t('gapUi.cat.semResponsavel')} /></td>
+                        <td className="hidden px-3 py-3.5 sm:table-cell">
                           <span className="inline-flex items-center gap-1.5 text-foreground/80 tabular-nums"><IconFileText className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />{i.evidencias}</span>
                         </td>
                         <td className="pr-4"><IconArrowRight className="h-4 w-4 text-muted-foreground" /></td>

@@ -59,7 +59,7 @@ export function PlanoDetalheDialog({ open, onOpenChange, plano, onSuccess }: Pla
   const [testeDialog, setTesteDialog] = useState<{ open: boolean; teste?: any }>({ open: false });
   const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean; type: string; id: string }>({ open: false, type: '', id: '' });
 
-  const { data: tarefas = [] } = useQuery({
+  const { data: tarefas = [], isLoading: tarefasLoading } = useQuery({
     queryKey: ['continuidade-tarefas', plano?.id],
     queryFn: async () => {
       const { data } = await supabase.from('continuidade_tarefas').select('*').eq('plano_id', plano.id).order('ordem', { ascending: true });
@@ -68,7 +68,7 @@ export function PlanoDetalheDialog({ open, onOpenChange, plano, onSuccess }: Pla
     enabled: !!plano?.id && open,
   });
 
-  const { data: testes = [] } = useQuery({
+  const { data: testes = [], isLoading: testesLoading } = useQuery({
     queryKey: ['continuidade-testes', plano?.id],
     queryFn: async () => {
       const { data } = await supabase.from('continuidade_testes').select('*').eq('plano_id', plano.id).order('data_teste', { ascending: false });
@@ -137,11 +137,11 @@ export function PlanoDetalheDialog({ open, onOpenChange, plano, onSuccess }: Pla
             )}
             <Card className="p-3">
               <div className="flex items-center gap-2 text-sm text-muted-foreground"><IconChecklist className="h-4 w-4" /> {t('continuidadeComp.detalhe.tarefas')}</div>
-              <p className="text-lg font-semibold mt-1">{tarefas.length}</p>
+              <p className="text-lg font-semibold mt-1">{tarefasLoading ? '…' : tarefas.length}</p>
             </Card>
             <Card className="p-3">
               <div className="flex items-center gap-2 text-sm text-muted-foreground"><IconTest className="h-4 w-4" /> {t('continuidadeComp.detalhe.testes')}</div>
-              <p className="text-lg font-semibold mt-1">{testes.length}</p>
+              <p className="text-lg font-semibold mt-1">{testesLoading ? '…' : testes.length}</p>
             </Card>
           </div>
 

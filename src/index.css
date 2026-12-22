@@ -2536,3 +2536,15 @@ input:-webkit-autofill:focus {
 @keyframes akurisImportPulse{50%{opacity:.45}}
 @keyframes akurisImportRing{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.akuris-import-badge.is-pending .akuris-import-ring{animation:none;background:hsl(var(--primary))}.akuris-import-badge.is-waiting .akuris-import-pct{animation:none}.akuris-import-check{animation:none}}
+
+/* Sinal de rolagem horizontal: sombra na borda onde ainda há conteúdo. */
+.akuris-scroll-hint {
+  background:
+    linear-gradient(to right, hsl(var(--card)) 30%, transparent) 0 0,
+    linear-gradient(to left, hsl(var(--card)) 30%, transparent) 100% 0,
+    radial-gradient(farthest-side at 0 50%, hsl(var(--foreground) / 0.2), transparent) 0 0,
+    radial-gradient(farthest-side at 100% 50%, hsl(var(--foreground) / 0.2), transparent) 100% 0;
+  background-repeat: no-repeat;
+  background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
+}

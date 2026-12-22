@@ -519,7 +519,7 @@ export function ControleDetalheDialog({
                   <dt className="mb-1.5 text-micro text-muted-foreground">{t('controlesAuditorias.cddFrequency')}</dt>
                   <dd className="flex items-center gap-2 text-sm font-medium">
                     <IconActivity className="h-4 w-4 text-muted-foreground" />
-                    {capitalizeText(controle.frequencia)}
+                    {formatStatus(controle.frequencia)}
                   </dd>
                 </div>
               )}

@@ -3,7 +3,7 @@
  * a partir de qualquer ponto da app (PriorityQueue, CommandPalette, etc).
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { RequirementDrawer } from './RequirementDrawer';
 
 interface DrawerState {
@@ -45,10 +45,11 @@ export function RequirementDrawerProvider({ children }: { children: ReactNode })
 
   const navigate = useNavigate();
   const { frameworkId } = useParams();
+  const location = useLocation();
   const openRequirement = useCallback<ContextValue['openRequirement']>((params) => {
     // Dentro de um framework, a revisão é uma página cheia com rota própria.
     if (frameworkId) {
-      navigate(`/gap-analysis/framework/${frameworkId}/requisito/${params.requirementId}`, { state: { sequence: params.sequence } });
+      navigate(`/gap-analysis/framework/${frameworkId}/requisito/${params.requirementId}`, { state: { sequence: params.sequence, from: location.pathname + location.search } });
       return;
     }
     setState({
@@ -58,7 +59,7 @@ export function RequirementDrawerProvider({ children }: { children: ReactNode })
       sequence: params.sequence,
     });
     setOpen(true);
-  }, [frameworkId, navigate]);
+  }, [frameworkId, navigate, location.pathname, location.search]);
 
   const closeRequirement = useCallback(() => setOpen(false), []);
 

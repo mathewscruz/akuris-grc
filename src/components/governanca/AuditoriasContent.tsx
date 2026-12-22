@@ -379,6 +379,14 @@ export default function AuditoriasContent({ actionsSlot, headerSearch, onHeaderS
       render: (_v: any, a: any) => (
         <div className="flex items-center gap-1.5">
           <StatusBadge {...resolveAuditoriaStatusTone(a.status)}>{formatStatus(a.status)}</StatusBadge>
+          {(() => {
+            // Concluída com itens em aberto: é permitido, mas fica à vista.
+            const c = auditoriasCounts?.[a.id];
+            const pendentes = c ? c.itens - c.itensConcluidos : 0;
+            return a.status === 'concluida' && pendentes > 0
+              ? <StatusBadge tone="warning">{t('governancaComp.auditorias.itensPendentes', { n: pendentes })}</StatusBadge>
+              : null;
+          })()}
           {a.conclusao_forcada && (
             <span title={a.conclusao_justificativa || undefined}>
               <StatusBadge tone="warning">{t('t4.gates.forcadaCurta')}</StatusBadge>

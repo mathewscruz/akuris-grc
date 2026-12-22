@@ -977,7 +977,7 @@ export function Riscos() {
               {/* Os números pertencem à carteira que a pessoa vai gerir. Na
                   Matriz ficavam escondidos numa visualização analítica; aqui
                   antecedem a lista principal e preservam o contexto da ação. */}
-              <SeverityKpiRow counts={sevCounts} />
+              <SeverityKpiRow counts={sevCounts} rascunhos={riscos.filter((r) => r.status === 'rascunho').length} />
               <Card className="rounded-lg border overflow-hidden">
                 <CardContent className="p-0">
                   <div className="px-4 pt-4 sm:px-6 sm:pt-6">

@@ -634,9 +634,9 @@ export default function ControlesContent({ actionsSlot, headerSearch, onHeaderSe
               const rows = sortedControles.map(c => [
                 shortControleId(c.id, c.codigo),
                 c.nome,
-                c.tipo,
-                c.status,
-                c.criticidade,
+                formatStatus(c.tipo || ''),
+                formatStatus(c.status || ''),
+                formatStatus(c.criticidade || ''),
                 c.responsavel_nome || '',
                 c.testesCount || 0
               ]);
@@ -781,7 +781,7 @@ export default function ControlesContent({ actionsSlot, headerSearch, onHeaderSe
           const escolhidos = sortedControles.filter((c: any) => selecionados.has(c.id));
           const headers = [t("governancaComp.controles.columnCodigo"), t("governancaComp.controles.columnNome"), t("governancaComp.controles.columnTipo"), t("governancaComp.controles.columnStatus"), t("governancaComp.controles.columnCriticidade"), t("governancaComp.controles.columnResponsavel"), t("governancaComp.controles.columnTestes")];
           const rows = escolhidos.map((c: any) => [
-            shortControleId(c.id, c.codigo), c.nome, c.tipo, c.status, c.criticidade,
+            shortControleId(c.id, c.codigo), c.nome, formatStatus(c.tipo || ''), formatStatus(c.status || ''), formatStatus(c.criticidade || ''),
             c.responsavel_nome || '', c.testesCount || 0
           ]);
           const csvContent = [headers.join(";"), ...rows.map((r: any[]) => csvRow(r))].join("\n");

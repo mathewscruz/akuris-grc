@@ -11,6 +11,18 @@ import { intlLocale, parseDataLocal } from '@/lib/date-utils';
 import { severidadeDeFaixas } from '@/lib/metrics/riscos';
 import { somaPorMoeda } from '@/lib/metrics/contratos';
 import { formatMoedasSomadas, getMoedaAtual } from '@/hooks/useEmpresaMoeda';
+import { formatStatus } from '@/lib/text-utils';
+
+/**
+ * Rótulo legível para valores de lista (status, tipo, criticidade…). As
+ * tabelas imprimiam o valor interno — "em_andamento", "sob_demanda" — na
+ * prévia e no PDF. Só transforma códigos (minúsculas, com ou sem `_`); texto
+ * livre passa intacto.
+ */
+export const rot = (v?: string | null): string => {
+  if (!v) return '-';
+  return /^[a-z0-9]+(_[a-z0-9]+)*$/.test(v) ? formatStatus(v) : v;
+};
 const PDF_LABELS: Record<string, string> = {
   "Responsavel indisponivel": "Owner unavailable",
   "Retrato atual e incidentes dos ultimos 90 dias": "Current snapshot and incidents from the last 90 days",
@@ -342,7 +354,7 @@ async function fetchRiscosData(empresaId: string) {
       { title: tr('Detalhamento dos Riscos'), tableHeaders: [tr('Nome'), tr('Nivel'), tr('Status'), tr('Responsavel')],
         // `residual || inicial`: era o unico sitio do PDF ainda a mostrar so o
         // inerente, e contradizia o proprio resumo logo acima.
-        tableRows: r.map(x => [x.nome, x.nivel_risco_residual || x.nivel_risco_inicial || '-', x.status || '-', respLabel(x.responsavel)]),
+        tableRows: r.map(x => [x.nome, rot(x.nivel_risco_residual || x.nivel_risco_inicial), rot(x.status), respLabel(x.responsavel)]),
         colWidths: [60, 30, 35, 45] },
     ] as Section[]
   };
@@ -364,7 +376,7 @@ async function fetchIncidentesData(empresaId: string) {
         { label: tr('Resolvidos'), value: resolvidos },
       ]},
       { title: tr('Lista de Incidentes'), tableHeaders: [tr('Titulo'), tr('Categoria'), tr('Criticidade'), tr('Status')],
-        tableRows: i.map(x => [x.titulo, x.categoria || '-', x.criticidade || '-', x.status || '-']),
+        tableRows: i.map(x => [x.titulo, x.categoria || '-', rot(x.criticidade), rot(x.status)]),
         colWidths: [60, 35, 35, 40] },
     ] as Section[]
   };
@@ -387,10 +399,10 @@ async function fetchLGPDData(empresaId: string) {
         { label: tr('Solicitacoes de Titulares'), value: s.length },
       ]},
       { title: tr('Dados Pessoais Mapeados'), tableHeaders: [tr('Nome'), tr('Categoria'), tr('Base Legal'), tr('Sensibilidade')],
-        tableRows: d.map(x => [x.nome, x.categoria_dados || '-', x.base_legal || '-', x.sensibilidade || '-']),
+        tableRows: d.map(x => [x.nome, rot(x.categoria_dados), rot(x.base_legal), rot(x.sensibilidade)]),
         colWidths: [50, 35, 45, 40] },
       ...(s.length > 0 ? [{ title: tr('Solicitacoes de Titulares'), tableHeaders: [tr('Tipo'), tr('Status'), tr('Criado em')],
-        tableRows: s.map((x: any) => [x.tipo_solicitacao || '-', x.status || '-', new Date(x.created_at).toLocaleDateString(intlLocale())]),
+        tableRows: s.map((x: any) => [rot(x.tipo_solicitacao), rot(x.status), new Date(x.created_at).toLocaleDateString(intlLocale())]),
         colWidths: [60, 50, 60] }] : []),
     ] as Section[]
   };
@@ -423,7 +435,7 @@ async function fetchISO27001Data(empresaId: string) {
         { label: tr('Controles Ativos'), value: ativos },
       ]},
       { title: tr('Controles Implementados'), tableHeaders: [tr('Nome'), tr('Tipo'), tr('Criticidade'), tr('Status')],
-        tableRows: c.map(x => [x.nome, x.tipo || '-', x.criticidade || '-', x.status || '-']),
+        tableRows: c.map(x => [x.nome, rot(x.tipo), rot(x.criticidade), rot(x.status)]),
         colWidths: [55, 30, 40, 45] },
     ] as Section[]
   };
@@ -476,7 +488,7 @@ async function fetchExecutivoData(empresaId: string) {
         { label: tr('Frameworks Monitorados'), value: f.length },
       ]},
       { title: tr('Incidentes Recentes'), tableHeaders: [tr('Titulo'), tr('Gravidade'), tr('Status')],
-        tableRows: i.map(x => [x.titulo, x.criticidade || '-', x.status || '-']),
+        tableRows: i.map(x => [x.titulo, rot(x.criticidade), rot(x.status)]),
         colWidths: [80, 45, 45] },
     ] as Section[]
   };
@@ -496,10 +508,10 @@ async function fetchComplianceData(empresaId: string) {
         { label: tr('Auditorias'), value: a.length },
       ]},
       { title: tr('Frameworks'), tableHeaders: [tr('Nome'), tr('Versao'), tr('Tipo')],
-        tableRows: f.map(x => [x.nome, x.versao || '-', x.tipo_framework || '-']),
+        tableRows: f.map(x => [x.nome, x.versao || '-', rot(x.tipo_framework)]),
         colWidths: [80, 40, 50] },
       { title: tr('Auditorias'), tableHeaders: [tr('Nome'), tr('Tipo'), tr('Status')],
-        tableRows: a.map((x: any) => [x.nome || x.titulo || '-', x.tipo || '-', x.status || '-']),
+        tableRows: a.map((x: any) => [x.nome || x.titulo || '-', rot(x.tipo), rot(x.status)]),
         colWidths: [80, 40, 50] },
     ] as Section[]
   };
@@ -529,10 +541,10 @@ async function fetchContinuidadeData(empresaId: string) {
         { label: tr('Testes com Sucesso'), value: testesSucesso },
       ]},
       { title: tr('Planos de Continuidade'), tableHeaders: [tr('Nome'), tr('Tipo'), tr('Status'), tr('RTO/RPO')],
-        tableRows: p.map((x: any) => [x.nome, x.tipo || '-', x.status || '-', `${x.rto_horas ?? '-'}h / ${x.rpo_horas ?? '-'}h`]),
+        tableRows: p.map((x: any) => [x.nome, rot(x.tipo), rot(x.status), `${x.rto_horas ?? '-'}h / ${x.rpo_horas ?? '-'}h`]),
         colWidths: [70, 30, 35, 35] },
       ...(te.length > 0 ? [{ title: tr('Historico de Testes'), tableHeaders: [tr('Tipo'), tr('Data'), tr('Resultado')],
-        tableRows: te.map((x: any) => [x.tipo_teste || '-', x.data_teste ? parseDataLocal(x.data_teste).toLocaleDateString(intlLocale()) : '-', x.resultado || '-']),
+        tableRows: te.map((x: any) => [rot(x.tipo_teste), x.data_teste ? parseDataLocal(x.data_teste).toLocaleDateString(intlLocale()) : '-', rot(x.resultado)]),
         colWidths: [60, 50, 60] }] : []),
     ] as Section[]
   };
@@ -560,7 +572,7 @@ async function fetchContratosData(empresaId: string) {
         { label: tr('Valor Total'), value: formatMoedasSomadas(porMoeda, getMoedaAtual()) },
       ]},
       { title: tr('Lista de Contratos'), tableHeaders: [tr('Nome'), tr('Tipo'), tr('Status'), tr('Vencimento')],
-        tableRows: c.map((x: any) => [x.nome || x.numero_contrato || '-', x.tipo || '-', x.status || '-', x.data_fim ? parseDataLocal(x.data_fim).toLocaleDateString(intlLocale()) : '-']),
+        tableRows: c.map((x: any) => [x.nome || x.numero_contrato || '-', rot(x.tipo), rot(x.status), x.data_fim ? parseDataLocal(x.data_fim).toLocaleDateString(intlLocale()) : '-']),
         colWidths: [70, 30, 35, 35] },
     ] as Section[]
   };
@@ -588,10 +600,10 @@ async function fetchAtivosData(empresaId: string) {
         { label: tr('Chaves Criptograficas'), value: k.length },
       ]},
       { title: tr('Distribuicao por Tipo'), tableHeaders: [tr('Tipo'), tr('Quantidade')],
-        tableRows: Object.entries(tipos).map(([t, q]) => [t, String(q)]),
+        tableRows: Object.entries(tipos).map(([t, q]) => [rot(t), String(q)]),
         colWidths: [120, 50] },
       { title: tr('Lista de Ativos'), tableHeaders: [tr('Nome'), tr('Tipo'), tr('Criticidade'), tr('Status')],
-        tableRows: a.map((x: any) => [x.nome, x.tipo || '-', x.criticidade || '-', x.status || '-']),
+        tableRows: a.map((x: any) => [x.nome, rot(x.tipo), rot(x.criticidade), rot(x.status)]),
         colWidths: [60, 35, 35, 40] },
     ] as Section[]
   };
@@ -619,10 +631,10 @@ async function fetchAuditoriaInternaData(empresaId: string) {
         { label: tr('Itens em Aberto'), value: itensAbertos },
       ]},
       { title: tr('Auditorias'), tableHeaders: [tr('Nome'), tr('Tipo'), tr('Status'), tr('Inicio')],
-        tableRows: a.map((x: any) => [x.nome, x.tipo || '-', x.status || '-', x.data_inicio ? parseDataLocal(x.data_inicio).toLocaleDateString(intlLocale()) : '-']),
+        tableRows: a.map((x: any) => [x.nome, rot(x.tipo), rot(x.status), x.data_inicio ? parseDataLocal(x.data_inicio).toLocaleDateString(intlLocale()) : '-']),
         colWidths: [70, 30, 35, 35] },
       ...(i.length > 0 ? [{ title: tr('Itens de Auditoria'), tableHeaders: [tr('Codigo'), tr('Titulo'), tr('Prioridade'), tr('Status')],
-        tableRows: i.map((x: any) => [x.codigo || '-', (x.titulo || '').substring(0, 40), x.prioridade || '-', x.status || '-']),
+        tableRows: i.map((x: any) => [x.codigo || '-', (x.titulo || '').substring(0, 40), rot(x.prioridade), rot(x.status)]),
         colWidths: [25, 80, 30, 35] }] : []),
     ] as Section[]
   };
@@ -649,7 +661,7 @@ async function fetchDueDiligenceData(empresaId: string) {
       { title: tr('Assessments'), tableHeaders: [tr('Fornecedor'), tr('Status'), tr('Score'), tr('Conclusao')],
         tableRows: dd.map((x: any) => [
           x.fornecedor_nome || '-',
-          x.status || '-',
+          rot(x.status),
           x.score_final != null ? String(x.score_final) : '-',
           x.data_conclusao ? parseDataLocal(x.data_conclusao).toLocaleDateString(intlLocale()) : '-'
         ]),
@@ -692,10 +704,10 @@ async function fetchDocumentosData(empresaId: string) {
         { label: tr('Vencendo (30d)'), value: vencendo },
       ]},
       { title: tr('Distribuicao por Tipo'), tableHeaders: [tr('Tipo'), tr('Quantidade')],
-        tableRows: Object.entries(tipos).map(([t, q]) => [t, String(q)]),
+        tableRows: Object.entries(tipos).map(([t, q]) => [rot(t), String(q)]),
         colWidths: [120, 50] },
       { title: tr('Documentos'), tableHeaders: [tr('Nome'), tr('Tipo'), tr('Status'), tr('Vencimento')],
-        tableRows: d.map((x: any) => [(x.nome || '').substring(0, 40), x.tipo || '-', x.status || '-', x.data_vencimento ? parseDataLocal(x.data_vencimento).toLocaleDateString(intlLocale()) : '-']),
+        tableRows: d.map((x: any) => [(x.nome || '').substring(0, 40), rot(x.tipo), rot(x.status), x.data_vencimento ? parseDataLocal(x.data_vencimento).toLocaleDateString(intlLocale()) : '-']),
         colWidths: [70, 30, 35, 35] },
     ] as Section[]
   };
@@ -719,10 +731,10 @@ async function fetchDenunciasData(empresaId: string) {
         { label: tr('Anonimas'), value: anonimas },
       ]},
       { title: tr('Distribuicao por Gravidade'), tableHeaders: [tr('Gravidade'), tr('Quantidade')],
-        tableRows: Object.entries(grav).map(([g, q]) => [g, String(q)]),
+        tableRows: Object.entries(grav).map(([g, q]) => [rot(g), String(q)]),
         colWidths: [120, 50] },
       { title: tr('Denuncias'), tableHeaders: [tr('Protocolo'), tr('Titulo'), tr('Gravidade'), tr('Status')],
-        tableRows: d.map((x: any) => [x.protocolo || '-', (x.titulo || '').substring(0, 40), x.gravidade || '-', x.status || '-']),
+        tableRows: d.map((x: any) => [x.protocolo || '-', (x.titulo || '').substring(0, 40), rot(x.gravidade), rot(x.status)]),
         colWidths: [40, 70, 30, 35] },
     ] as Section[]
   };
@@ -751,7 +763,7 @@ async function fetchPlanosAcaoData(empresaId: string) {
       { label: tr('Atrasados'), value: atrasados.length },
       { label: tr('Concluidos'), value: p.filter((x: any) => norm(x.status) === 'concluido').length },
     ], tableHeaders: [tr('Titulo'), tr('Origem'), tr('Responsavel'), tr('Prazo'), tr('Status')],
-      tableRows: [...abertos].sort((a: any, b: any) => String(a.prazo || '9').localeCompare(String(b.prazo || '9'))).map((x: any) => [x.titulo, x.modulo_origem || '-', nomes[x.responsavel_id] || '-', fmtData(x.prazo), x.status || '-']),
+      tableRows: [...abertos].sort((a: any, b: any) => String(a.prazo || '9').localeCompare(String(b.prazo || '9'))).map((x: any) => [x.titulo, rot(x.modulo_origem), nomes[x.responsavel_id] || '-', fmtData(x.prazo), rot(x.status)]),
       colWidths: [60, 28, 35, 22, 25] },
   ] as Section[] };
 }
@@ -767,7 +779,7 @@ async function fetchRevisaoAcessosData(empresaId: string) {
       { label: tr('Contas Aprovadas'), value: soma('contas_aprovadas') },
       { label: tr('Contas Revogadas'), value: soma('contas_revogadas') },
     ], tableHeaders: [tr('Nome'), tr('Status'), tr('Data limite'), tr('Contas Revisadas'), tr('Contas Revogadas')],
-      tableRows: r.map((x: any) => [x.nome_revisao, x.status || '-', fmtData(x.data_limite), `${x.contas_revisadas ?? 0}/${x.total_contas ?? 0}`, String(x.contas_revogadas ?? 0)]),
+      tableRows: r.map((x: any) => [x.nome_revisao, rot(x.status), fmtData(x.data_limite), `${x.contas_revisadas ?? 0}/${x.total_contas ?? 0}`, String(x.contas_revogadas ?? 0)]),
       colWidths: [60, 28, 28, 28, 26] },
   ] as Section[] };
 }

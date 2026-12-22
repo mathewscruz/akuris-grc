@@ -6,6 +6,7 @@ import { severidadeDeFaixas } from './riscos';
 export type EstadoIncidente =
   | 'aberto'
   | 'investigacao'
+  | 'tratamento'
   | 'contido'
   | 'resolvido'
   | 'fechado'
@@ -23,8 +24,8 @@ const MAP_ESTADO: Record<string, EstadoIncidente> = {
   contido: 'contido',
   contencao: 'contido',
   em_contencao: 'contido',
-  em_tratamento: 'investigacao',
-  tratamento: 'investigacao',
+  em_tratamento: 'tratamento',
+  tratamento: 'tratamento',
   resolvido: 'resolvido',
   resolvida: 'resolvido',
   fechado: 'fechado',
@@ -42,13 +43,17 @@ export const estadoIncidente = (i: IncidenteLike): EstadoIncidente =>
   MAP_ESTADO[norm(i.status)] ?? 'indefinido';
 
 export const isIncidenteAberto = (i: IncidenteLike) => estadoIncidente(i) === 'aberto';
+/**
+ * O cartão "Em investigação" soma investigação e tratamento: os dois são
+ * trabalho em andamento sobre o incidente. O filtro da lista separa-os.
+ */
 export const isIncidenteEmInvestigacao = (i: IncidenteLike) =>
-  estadoIncidente(i) === 'investigacao';
+  ['investigacao', 'tratamento'].includes(estadoIncidente(i));
 export const isIncidenteContido = (i: IncidenteLike) => estadoIncidente(i) === 'contido';
 export const isIncidenteResolvido = (i: IncidenteLike) => estadoIncidente(i) === 'resolvido';
 /** Em curso = tudo o que ainda não foi resolvido/fechado. */
 export const isIncidenteEmCurso = (i: IncidenteLike) =>
-  ['aberto', 'investigacao', 'contido'].includes(estadoIncidente(i));
+  ['aberto', 'investigacao', 'tratamento', 'contido'].includes(estadoIncidente(i));
 
 export const severidadeIncidente = (i: IncidenteLike): Severidade =>
   severidadeDeFaixas(i.criticidade);

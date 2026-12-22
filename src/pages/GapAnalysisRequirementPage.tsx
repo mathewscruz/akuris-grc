@@ -11,7 +11,10 @@ export default function GapAnalysisRequirementPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const empresaId = useAuth().profile?.empresa_id ?? '';
-  const sequenciaRecebida = (location.state as { sequence?: string[] } | null)?.sequence;
+  const estado = location.state as { sequence?: string[]; from?: string } | null;
+  const sequenciaRecebida = estado?.sequence;
+  // De onde o usuário veio (framework com a categoria e a fase que estavam abertas).
+  const origem = estado?.from && estado.from.startsWith(`/gap-analysis/framework/${frameworkId}`) ? estado.from : null;
 
   // Sem sequência (link direto): ordem dos requisitos do framework por código.
   const { data: sequenciaFramework } = useQuery({
@@ -29,7 +32,8 @@ export default function GapAnalysisRequirementPage() {
     },
   });
   const sequence = sequenciaRecebida ?? sequenciaFramework;
-  const voltar = () => navigate(`/gap-analysis/framework/${frameworkId}`);
+  // Volta para a mesma categoria e deixa a lista posicionada neste requisito.
+  const voltar = () => navigate(origem ?? `/gap-analysis/framework/${frameworkId}`, { state: { focoRequisito: requirementId } });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -38,7 +42,7 @@ export default function GapAnalysisRequirementPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frameworkId]);
+  }, [frameworkId, requirementId, origem]);
 
   if (!empresaId) return null;
   return (
@@ -49,7 +53,7 @@ export default function GapAnalysisRequirementPage() {
       requirementId={requirementId}
       empresaId={empresaId}
       sequence={sequence}
-      onNavigate={(id) => navigate(`/gap-analysis/framework/${frameworkId}/requisito/${id}`, { replace: true, state: { sequence } })}
+      onNavigate={(id) => navigate(`/gap-analysis/framework/${frameworkId}/requisito/${id}`, { replace: true, state: { sequence, from: origem ?? undefined } })}
     />
   );
 }

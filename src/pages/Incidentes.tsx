@@ -97,8 +97,12 @@ export default function Incidentes() {
   const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useListState('searchTerm', '');
   const [selectedIncidente, setSelectedIncidente] = useState<Incidente | null>(null);
-  const [detalheIncidente, setDetalheIncidente] = useState<Incidente | null>(null);
-  const { data: incLig, isLoading: incLigLoading } = useIncidenteLigacoes(detalheIncidente?.id);
+  // Só o id fica guardado: o registo vem sempre da lista atual, para que as
+  // contagens mudem assim que um tratamento, evidência ou comunicação é gravado.
+  const [detalheId, setDetalheId] = useState<string | null>(null);
+  const [detalheTab, setDetalheTab] = useState('visao');
+  const setDetalheIncidente = (i: Incidente | null) => { setDetalheId(i?.id ?? null); setDetalheTab('visao'); };
+  const { data: incLig, isLoading: incLigLoading } = useIncidenteLigacoes(detalheId);
   const jurisdicaoInc = useJurisdicao() as any;
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [comunicacaoDialogOpen, setComunicacaoDialogOpen] = useState(false);
@@ -199,7 +203,13 @@ export default function Incidentes() {
     return nomePorUsuario.get(valor) || (isUuid(valor) ? t('sweepRiscos.incidentes.responsavelIndisponivel') : valor);
   };
 
+  const detalheIncidente = useMemo(
+    () => (detalheId ? (incidentes as Incidente[]).find((i) => i.id === detalheId) ?? null : null),
+    [incidentes, detalheId],
+  );
+
   const invalidateIncidentes = () => {
+    queryClient.invalidateQueries({ queryKey: ['detalhe-incidente'] });
     queryClient.invalidateQueries({ queryKey: ['incidentes'] });
     queryClient.invalidateQueries({ queryKey: ['incidentes-stats'] });
   };
@@ -407,7 +417,7 @@ export default function Incidentes() {
     {
       title: t('sweepRiscos.incidentes.statTotalTitulo'),
       value: statsIncidentes?.total || 0,
-      description: t('sweepRiscos.incidentes.statAbertosDesc', { count: statsIncidentes?.abertos || 0 }),
+      description: t('sweepRiscos.incidentes.statAbertosDesc', { count: statsIncidentes?.emCurso || 0 }),
       icon: <IconWarning />,
       drillDown: 'incidentes' as const,
       segments: [
@@ -451,6 +461,7 @@ export default function Incidentes() {
         { value: 'todos', label: t('sweepRiscos.incidentes.filterStatusTodos') },
         { value: 'aberto', label: t('sweepRiscos.incidentes.filterStatusAberto') },
         { value: 'investigacao', label: t('fin.incidentes.investigacao') },
+        { value: 'tratamento', label: t('sweepRiscos.incidentes.filterStatusTratamento') },
         { value: 'contido', label: t('sweepRiscos.incidentes.filterStatusContido') },
         { value: 'resolvido', label: t('sweepRiscos.incidentes.filterStatusResolvido') },
         { value: 'fechado', label: t('sweepRiscos.incidentes.filterStatusFechado') },
@@ -635,60 +646,44 @@ export default function Incidentes() {
             </StatusBadge>
           </>
         ) : undefined}
+        tab={detalheTab}
+        onTabChange={setDetalheTab}
         actions={detalheIncidente ? (
-          <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-stretch">
-            <Button
-              size="sm"
-              className="h-11 shrink-0 justify-start px-4 shadow-sm"
-              onClick={() => { const i = detalheIncidente; setDetalheIncidente(null); handleEdit(i); }}
-            >
-              <IconEdit className="mr-2 h-4 w-4" />
-              {t('sweepRiscos.incidentes.actionEditar')}
-            </Button>
-            <div className="grid min-w-0 flex-1 grid-cols-1 gap-1 rounded-lg border border-border/80 bg-surface-1 p-1 sm:grid-cols-3">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="group h-9 min-w-0 justify-start gap-2 px-2.5 text-muted-foreground hover:bg-popover hover:text-foreground hover:shadow-sm"
-                onClick={() => { setSelectedIncidente(detalheIncidente); setTratamentoDialogOpen(true); }}
-              >
-                <span className="flex shrink-0 items-center justify-center text-primary">
-                  <IconChecklist className="h-5 w-5.5" />
-                </span>
-                <span className="min-w-0 truncate">{t('sweepRiscos.incidentes.actionTratamentos')}</span>
-                <span className="ml-auto border-l border-border/70 pl-2 text-xs font-semibold tabular-nums text-muted-foreground">
-                  {detalheIncidente.tratamentos_count || 0}
-                </span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="group h-9 min-w-0 justify-start gap-2 px-2.5 text-muted-foreground hover:bg-popover hover:text-foreground hover:shadow-sm"
-                onClick={() => { setSelectedIncidente(detalheIncidente); setEvidenciaDialogOpen(true); }}
-              >
-                <span className="flex shrink-0 items-center justify-center text-primary">
-                  <IconAttach className="h-5 w-5.5" />
-                </span>
-                <span className="min-w-0 truncate">{t('sweepRiscos.incidentes.actionEvidencias')}</span>
-                <span className="ml-auto border-l border-border/70 pl-2 text-xs font-semibold tabular-nums text-muted-foreground">
-                  {detalheIncidente.evidencias_count || 0}
-                </span>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="group h-9 min-w-0 justify-start gap-2 px-2.5 text-muted-foreground hover:bg-popover hover:text-foreground hover:shadow-sm"
-                onClick={() => { setSelectedIncidente(detalheIncidente); setComunicacaoDialogOpen(true); }}
-              >
-                <span className="flex shrink-0 items-center justify-center text-primary">
-                  <IconMegaphone className="h-5 w-5.5" />
-                </span>
-                <span className="min-w-0 truncate">{t('sweepRiscos.incidentes.actionComunicacao')}</span>
-                <span className="ml-auto border-l border-border/70 pl-2 text-xs font-semibold tabular-nums text-muted-foreground">
-                  {detalheIncidente.comunicacoes_count || 0}
-                </span>
-              </Button>
-            </div>
+          <Button size="sm" onClick={() => { const i = detalheIncidente; setDetalheIncidente(null); handleEdit(i); }}>
+            <IconEdit className="mr-2 h-4 w-4" />
+            {t('sweepRiscos.incidentes.actionEditar')}
+          </Button>
+        ) : undefined}
+        actionsBar={detalheIncidente ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {([
+              { nome: t('sweepRiscos.incidentes.actionTratamentos'), n: detalheIncidente.tratamentos_count || 0, Icone: IconChecklist, add: t('sweepRiscos.incidentes.actionAdicionarTratamento'), abrir: () => setTratamentoDialogOpen(true) },
+              { nome: t('sweepRiscos.incidentes.actionEvidencias'), n: detalheIncidente.evidencias_count || 0, Icone: IconAttach, add: t('sweepRiscos.incidentes.actionAdicionarEvidencia'), abrir: () => setEvidenciaDialogOpen(true) },
+              { nome: t('sweepRiscos.incidentes.actionComunicacao'), n: detalheIncidente.comunicacoes_count || 0, Icone: IconMegaphone, add: t('sweepRiscos.incidentes.actionAdicionarComunicacao'), abrir: () => setComunicacaoDialogOpen(true) },
+            ]).map(({ nome, n, Icone, add, abrir }) => (
+              <div key={nome} className="flex min-w-0 items-stretch overflow-hidden rounded-lg border border-border/80 bg-surface-1 sm:flex-col">
+                <button
+                  type="button"
+                  aria-label={t('sweepRiscos.incidentes.actionVerLista', { nome, n })}
+                  onClick={() => setDetalheTab('ligacoes')}
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-popover hover:text-foreground"
+                >
+                  <Icone className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 truncate">{nome}</span>
+                  <span className="ml-auto text-xs font-semibold tabular-nums">{n}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={add}
+                  title={add}
+                  onClick={() => { setSelectedIncidente(detalheIncidente); abrir(); }}
+                  className="flex min-h-11 shrink-0 items-center gap-1 border-l border-border/70 px-3 text-xs font-medium text-primary transition-colors hover:bg-popover sm:min-h-9 sm:justify-center sm:border-l-0 sm:border-t"
+                >
+                  <span aria-hidden>+</span>
+                  {t('sweepRiscos.incidentes.actionAdicionar')}
+                </button>
+              </div>
+            ))}
           </div>
         ) : undefined}
         {...recordNav(sortedIncidentes as Incidente[], detalheIncidente, setDetalheIncidente)}
@@ -698,7 +693,7 @@ export default function Incidentes() {
             { label: t('detalheRegisto.kTempoAberto'), value: aberto == null ? '—' : t('detalheRegisto.dias', { n: aberto }), tone: aberto != null && aberto > 30 ? 'warning' : 'neutral' },
             { label: t('detalheRegisto.kAtivos'), value: detalheIncidente.ativos_afetados?.length || 0 },
             { label: t('detalheRegisto.kTratamentos'), value: detalheIncidente.tratamentos_count || 0 },
-            { label: t('detalheRegisto.kComunicacoes'), value: incLig ? incLig.comunicacoes.length : '—' },
+            { label: t('detalheRegisto.kComunicacoes'), value: detalheIncidente.comunicacoes_count || 0 },
           ] as any;
         })() : undefined}
         alert={detalheIncidente && !detalheIncidente.data_resolucao && /crit|alt/i.test(detalheIncidente.criticidade || '') && (detalheIncidente.dados_afetados || /vazamento|dados/i.test(detalheIncidente.tipo_incidente || '')) && incLig && incLig.comunicacoes.length === 0
@@ -731,6 +726,8 @@ export default function Incidentes() {
         ] : undefined}
         linksLoading={incLigLoading}
         links={detalheIncidente ? [
+          { title: t('detalheRegisto.grpTratamentos'), items: (incLig?.tratamentos || []).map((x: any) => ({ id: x.id, label: x.titulo || formatStatus(x.tipo_acao || ''), meta: [x.status ? formatStatus(x.status) : null, x.data_prazo ? formatDateOnly(x.data_prazo) : null].filter(Boolean).join(' · ') })) },
+          { title: t('detalheRegisto.grpEvidencias'), items: (incLig?.evidencias || []).map((x: any) => ({ id: x.id, label: x.nome || x.arquivo_nome || '—', meta: [x.tipo_evidencia ? formatStatus(x.tipo_evidencia) : null, x.created_at ? formatDateOnly(x.created_at) : null].filter(Boolean).join(' · ') })) },
           { title: t('detalheRegisto.grpComunicacoes'), items: (incLig?.comunicacoes || []).map((c: any) => ({ id: c.id, label: c.destinatario || formatStatus(c.tipo_comunicacao), meta: [formatStatus(c.tipo_comunicacao), c.meio_comunicacao ? formatStatus(c.meio_comunicacao) : null, c.data_comunicacao ? formatDateOnly(c.data_comunicacao) : null].filter(Boolean).join(' · ') })) },
         ] : undefined}
         timeline={detalheIncidente ? [

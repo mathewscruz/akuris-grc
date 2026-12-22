@@ -28,7 +28,7 @@ import { formatStatus } from '@/lib/text-utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { dateFnsLocale, datePattern, parseDataLocal, intlLocale } from '@/lib/date-utils';
 const makeIncidenteSchema = (t: (key: string) => string) => z.object({
-  titulo: z.string().min(1, t('modDialogs.incidentes.incidente.validation.tituloRequired')),
+  titulo: z.string().trim().min(1, t('modDialogs.incidentes.incidente.validation.tituloRequired')),
   descricao: z.string().optional(),
   tipo_incidente: z.string().min(1, t('modDialogs.incidentes.incidente.validation.tipoRequired')),
   categoria: z.string().optional(),
@@ -228,6 +228,25 @@ export function IncidenteDialog({ incidente, onSuccess, trigger, externalOpen, o
     } finally {
       setLoading(false);
     }
+  };
+
+  /*
+    O assistente só validava ao gravar: dava para percorrer as quatro etapas
+    com o Título vazio e descobrir a pendência no fim, numa etapa que já não
+    estava à vista. Os obrigatórios vivem todos na Identificação — sair dela
+    para a frente exige que estejam preenchidos.
+  */
+  const [tentouAvancar, setTentouAvancar] = useState(false);
+  const pendenciasIdentificacao = [
+    !watched.titulo?.trim() && t('incidentesComp.incidente.campoTitulo'),
+    !watched.tipo_incidente && t('incidentesComp.incidente.campoTipo'),
+    !watched.criticidade && t('incidentesComp.incidente.campoCriticidade'),
+  ].filter(Boolean) as string[];
+  const canAdvance = (fromId: string) => {
+    if (fromId !== 'identificacao' || pendenciasIdentificacao.length === 0) return true;
+    setTentouAvancar(true);
+    void form.trigger(['titulo', 'tipo_incidente', 'criticidade']);
+    return false;
   };
 
   // 'complete' apenas com campos sem default preenchidos (tipo_incidente/criticidade têm defaults).
@@ -640,7 +659,11 @@ export function IncidenteDialog({ incidente, onSuccess, trigger, externalOpen, o
         summary={summary}
         activeTab={activeTab}
         onActiveTabChange={setActiveTab}
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={form.handleSubmit(onSubmit, () => setActiveTab('identificacao'))}
+        canAdvance={canAdvance}
+        submitBlockedReason={pendenciasIdentificacao.length > 0 && tentouAvancar
+          ? `${t('incidentesComp.incidente.pendenciasPrefix')}: ${pendenciasIdentificacao.join(', ')}`
+          : undefined}
         submitLabel={incidente ? t('incidentesComp.incidente.submitUpdate') : t('incidentesComp.incidente.submitCreate')}
         isSubmitting={loading}
         isDirty={isDirty}

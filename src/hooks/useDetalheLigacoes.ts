@@ -49,8 +49,12 @@ export function useIncidenteLigacoes(incidenteId?: string | null) {
     queryKey: ['detalhe-incidente', empresaId, incidenteId],
     enabled: !!empresaId && !!incidenteId,
     queryFn: async () => {
-      const { data } = await supabase.from('incidentes_comunicacoes').select('id, tipo_comunicacao, destinatario, data_comunicacao, meio_comunicacao, created_at').eq('incidente_id', incidenteId!).order('data_comunicacao', { ascending: false });
-      return { comunicacoes: data || [] };
+      const [com, trat, evid] = await Promise.all([
+        supabase.from('incidentes_comunicacoes').select('id, tipo_comunicacao, destinatario, data_comunicacao, meio_comunicacao, created_at').eq('incidente_id', incidenteId!).order('data_comunicacao', { ascending: false }),
+        supabase.from('incidentes_tratamentos').select('id, titulo, status, tipo_acao, data_prazo, created_at').eq('incidente_id', incidenteId!).order('created_at', { ascending: false }),
+        supabase.from('incidentes_evidencias').select('id, nome, tipo_evidencia, arquivo_nome, created_at').eq('incidente_id', incidenteId!).order('created_at', { ascending: false }),
+      ]);
+      return { comunicacoes: com.data || [], tratamentos: trat.data || [], evidencias: evid.data || [] };
     },
   });
 }

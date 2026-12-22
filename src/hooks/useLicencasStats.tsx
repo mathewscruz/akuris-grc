@@ -1,15 +1,18 @@
 import { readAllPages } from '@/lib/read-all-pages';
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { differenceInCalendarDays } from "date-fns";
 import { useAuth } from "@/components/AuthProvider";
-import { parseDataLocal } from '@/lib/date-utils';
+import { contarLicencas } from '@/lib/metrics/licencas';
 
 interface LicencasStats {
   total: number;
   ativas: number;
   vencidas: number;
   vencendo30dias: number;
+  /** Canceladas ficam fora dos cartões de prazo. */
+  canceladas: number;
+  /** Vigentes sem vencimento nos próximos 30 dias. */
+  emDia: number;
   custoTotalAnual: number;
   porTipo: Record<string, number>;
   porCriticidade: Record<string, number>;
@@ -29,20 +32,8 @@ export const useLicencasStats = () => {
 
       if (error) throw error;
 
-      const hoje = new Date();
-      const total = licencas?.length || 0;
-      const ativas = licencas?.filter(l => l.status === 'ativa').length || 0;
-      
-      const vencidas = licencas?.filter(l => {
-        if (!l.data_vencimento) return false;
-        return differenceInCalendarDays(parseDataLocal(l.data_vencimento), hoje) < 0;
-      }).length || 0;
-
-      const vencendo30dias = licencas?.filter(l => {
-        if (!l.data_vencimento) return false;
-        const dias = differenceInCalendarDays(parseDataLocal(l.data_vencimento), hoje);
-        return dias >= 0 && dias <= 30;
-      }).length || 0;
+      // Contagens pela camada única de métricas (lib/metrics/licencas).
+      const { total, ativas, vencidas, vencendo30dias, canceladas, emDia } = contarLicencas(licencas);
 
       const custoTotalAnual = licencas?.reduce((sum, l) => {
         if (l.periodicidade === 'anual') return sum + (l.valor_renovacao ?? l.valor_aquisicao ?? 0);
@@ -63,6 +54,8 @@ export const useLicencasStats = () => {
         ativas,
         vencidas,
         vencendo30dias,
+        canceladas,
+        emDia,
         custoTotalAnual,
         porTipo,
         porCriticidade

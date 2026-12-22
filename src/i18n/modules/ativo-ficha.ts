@@ -1,7 +1,7 @@
 const pt = {
   ativoFicha: {
     tabDetalhes: 'Detalhes', tabRiscos: 'Riscos', tabManutencoes: 'Manutenções', tabLinha: 'Linha do tempo',
-    hardware: 'Hardware', recurso: 'Recurso', identificacao: 'Identificação', contrato: 'Contrato', gestao: 'Gestão',
+    hardware: 'Hardware', software: 'Software', detalhesDoAtivo: 'Detalhes do ativo', recurso: 'Recurso', identificacao: 'Identificação', contrato: 'Contrato', gestao: 'Gestão',
     tipo: 'Tipo', situacao: 'Situação', marca: 'Marca', modelo: 'Modelo', condicao: 'Condição', localidade: 'Localidade',
     sistema: 'Sistema', regiao: 'Região', conta: 'Conta', servico: 'Serviço',
     serie: 'Número de série', patrimonio: 'Patrimônio', imei: 'IMEI', idExterno: 'ID externo', hostname: 'Hostname',
@@ -19,7 +19,7 @@ const pt = {
 const en = {
   ativoFicha: {
     tabDetalhes: 'Details', tabRiscos: 'Risks', tabManutencoes: 'Maintenance', tabLinha: 'Timeline',
-    hardware: 'Hardware', recurso: 'Resource', identificacao: 'Identification', contrato: 'Contract', gestao: 'Management',
+    hardware: 'Hardware', software: 'Software', detalhesDoAtivo: 'Asset details', recurso: 'Resource', identificacao: 'Identification', contrato: 'Contract', gestao: 'Management',
     tipo: 'Type', situacao: 'Status', marca: 'Brand', modelo: 'Model', condicao: 'Condition', localidade: 'Location',
     sistema: 'Operating system', regiao: 'Region', conta: 'Account', servico: 'Service',
     serie: 'Serial number', patrimonio: 'Asset tag', imei: 'IMEI', idExterno: 'External ID', hostname: 'Hostname',
