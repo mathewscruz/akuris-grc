@@ -15,6 +15,8 @@ export const t4Ciclo = {
         campoData: 'Data do teste',
         campoTestador: 'Quem testou',
         campoResultado: 'Resultado',
+        escolhaResultado: 'Escolha o resultado',
+        resultadoObrigatorio: 'Escolha o resultado do teste.',
         /* Desenho e operação são perguntas diferentes; a amostra é o que
            permite repetir o teste e auditá-lo. */
         campoDesenho: 'Eficácia de desenho',
@@ -143,6 +145,8 @@ export const t4Ciclo = {
         campoData: 'Test date',
         campoTestador: 'Tested by',
         campoResultado: 'Result',
+        escolhaResultado: 'Choose the result',
+        resultadoObrigatorio: 'Choose the test result.',
         campoDesenho: 'Design effectiveness',
         ajudaDesenho: 'As designed, does the control cover the risk?',
         campoOperacional: 'Operating effectiveness',

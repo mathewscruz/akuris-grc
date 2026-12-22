@@ -232,7 +232,23 @@ export function PlanoAcaoDetailDrawer({
               {historyError ? <QueryError onRetry={() => void retryHistory()} /> : loadingHistorico ? (
                 <AkurisPulse />
               ) : historico.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t('planosAcao.historyEmpty')}</p>
+                <div className="space-y-3" data-testid="plano-historico-vazio">
+                  <p className="text-sm text-muted-foreground">{t('planosAcao.historyNotRecorded')}</p>
+                  <ul className="space-y-3">
+                    {plano.created_at && (
+                      <li className="border-l-2 border-border pl-3">
+                        <p className="text-sm font-medium">{t('planosAcao.detailCreatedAt')}</p>
+                        <p className="text-xs text-muted-foreground">{formatDateTime(plano.created_at)}</p>
+                      </li>
+                    )}
+                    {plano.updated_at && plano.updated_at !== plano.created_at && (
+                      <li className="border-l-2 border-border pl-3">
+                        <p className="text-sm font-medium">{t('planosAcao.historyLastUpdate')}</p>
+                        <p className="text-xs text-muted-foreground">{formatDateTime(plano.updated_at)}</p>
+                      </li>
+                    )}
+                  </ul>
+                </div>
               ) : (
                 <ul className="space-y-3">
                   {historico.map((h: any) => (

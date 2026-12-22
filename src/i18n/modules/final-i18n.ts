@@ -493,6 +493,7 @@ export const finalI18n = {
         matrizVis: {
         },
         naoAvaliado: 'Não avaliado',
+        residualIgualInerente: 'Igual ao inerente — sem avaliação residual, o sistema assume o inerente.',
         proxRevisao: 'Próx. revisão',
         proximoRisco: 'Próximo risco',
         semControles: 'Nenhum controle vinculado.',
@@ -502,6 +503,9 @@ export const finalI18n = {
         statusIndisponivel: 'Status indisponível',
         statusNaoPermitido: 'Status não permitido',
         tratForm: {
+          responsavelObrigatorio: 'Defina quem executará o tratamento.',
+          responsavelInvalido: 'Selecione uma pessoa ativa da empresa como responsável.',
+          prazoObrigatorio: 'Defina um prazo para acompanhar o tratamento.',
           descPlaceholder: 'Descreva detalhadamente a ação proposta — escopo, etapas, responsáveis envolvidos e indicadores de sucesso.',
           eficaciaLabel: 'Avaliação de Eficácia',
           eficaciaPlaceholder: 'Avaliar eficácia',
@@ -1101,6 +1105,7 @@ export const finalI18n = {
         matrizVis: {
         },
         naoAvaliado: 'Not assessed',
+        residualIgualInerente: 'Same as inherent — without a residual assessment, the system assumes the inherent one.',
         proxRevisao: 'Next review',
         proximoRisco: 'Next risk',
         semControles: 'No linked controls.',
@@ -1110,6 +1115,9 @@ export const finalI18n = {
         statusIndisponivel: 'Status unavailable',
         statusNaoPermitido: 'Status not allowed',
         tratForm: {
+          responsavelObrigatorio: 'Choose who will carry out the treatment.',
+          responsavelInvalido: 'Select an active person from the company as owner.',
+          prazoObrigatorio: 'Set a deadline to track the treatment.',
           descPlaceholder: 'Describe the proposed action in detail — scope, steps, people involved and success indicators.',
           eficaciaLabel: 'Effectiveness assessment',
           eficaciaPlaceholder: 'Rate effectiveness',

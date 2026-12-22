@@ -77,6 +77,9 @@ export function PlanoAcaoDialog({ open, onOpenChange, onSave, plano, loading, or
   const [initialSnapshot, setInitialSnapshot] = useState('');
 
   useEffect(() => {
+    // Só ao abrir: ao fechar, o conteúdo fica como está até a animação acabar,
+    // senão o formulário em branco aparece por um instante.
+    if (!open) return;
     // Os valores iniciais são calculados uma vez e servem para as duas coisas:
     // preencher o formulário e fotografar o estado inicial. Antes a fotografia
     // era tirada dos estados ainda por atualizar, e um formulário acabado de

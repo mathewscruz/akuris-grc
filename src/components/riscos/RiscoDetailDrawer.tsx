@@ -42,6 +42,7 @@ import { resolveConformityTone } from '@/lib/status-tone';
 import { Link as RouterLink } from 'react-router-dom';
 import { RiscoComentarios } from '@/components/riscos/RiscoComentarios';
 import { ScoreRing, ScoreBlock, StatTile, HeaderMeta, SEV_VAR } from '@/components/riscos/RiscoVisuals';
+import { residualIgualAoInerente } from '@/components/riscos/risco-pendencias';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { IconChevron, IconClose, IconView, IconWarning, IconAdd, IconExternal, IconShieldCheck, IconShield, IconHistory, IconArrowRight, IconChevronLeft, IconMoney, IconLayers, IconTag, IconPerson, IconCalendarClock, IconTimer, IconMessage, IconRefresh, IconActivity } from '@/components/icons';
 import { severidadeRisco } from '@/lib/metrics/riscos';
@@ -300,7 +301,7 @@ export function RiscoDetailDrawer({ risco, open, onOpenChange, onEdit, onAccept,
                     <IconArrowRight className={reduziu ? 'h-5 w-5 text-success' : 'h-5 w-5 text-muted-foreground'} strokeWidth={2} />
                     {reduziu && <span className="text-micro text-success font-semibold tabular-nums mt-0.5">−{inicialScore - residualScore}</span>}
                   </div>
-                  <ScoreBlock label={t('sweepRiscos.riscos.detail.residual')} nivel={risco.nivel_risco_residual} score={residualScore} p={risco.probabilidade_residual} i={risco.impacto_residual} emptyLabel={t('fin.riscos.naoAvaliado')} />
+                  <ScoreBlock label={t('sweepRiscos.riscos.detail.residual')} nivel={risco.nivel_risco_residual} score={residualScore} p={risco.probabilidade_residual} i={risco.impacto_residual} emptyLabel={t('fin.riscos.naoAvaliado')} nota={residualIgualAoInerente(risco) ? t('fin.riscos.residualIgualInerente') : undefined} />
                 </div>
               </section>
 

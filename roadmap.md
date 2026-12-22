@@ -34,3 +34,14 @@
 - [ ] Pedir evidências só das perguntas fracas, com aviso no sino
 - [ ] Comparação com a avaliação anterior
 - [ ] Painel: avaliações vencidas/a vencer e críticos sem avaliação válida
+
+## Teste amostral — rodada 2
+- [x] Histórico do plano de ação diz o que existe (datas do plano) em vez de "Sem histórico registrado"
+- [x] Plano de ação, Controle e Teste de controle não mostram o formulário em branco ao fechar
+- [x] Teste de controle novo exige escolha do resultado
+- [x] Nota no residual quando é igual ao inerente
+- [x] Responsável e prazo do tratamento marcados como obrigatórios; mensagens em pt/en
+- [ ] Gravar alterações de planos de ação e de manutenções no histórico — precisa de mudança no banco, aguarda autorização
+- [ ] Distinguir residual avaliado de residual herdado — precisa de campo novo no banco, aguarda autorização
+- [ ] Conferir 14 outros formulários que podem mostrar o mesmo "branco ao fechar" — aguarda decisão de incluir na próxima rodada
+- [ ] Decisões pendentes: equivalência dos estados de Solicitações, rascunhos em "Riscos ativos", escopo do cartão ROPA

@@ -27,7 +27,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useEmpresaMoeda } from '@/hooks/useEmpresaMoeda';
 import { dateFnsLocale, formatarDiaParaDB, parseDataLocal } from '@/lib/date-utils';
 import { isUuid } from '@/lib/uuid';
-function makeTratamentoSchema(t: (key: string) => string) {
+export function makeTratamentoSchema(t: (key: string) => string) {
   return z.object({
     tipo_tratamento: z.string().min(1, t('sweepRiscos.riscos.tratForm2.tipoObrigatorio')),
     descricao: z.string().min(1, t('sweepRiscos.riscos.tratForm2.descricaoObrigatoria')),
@@ -39,13 +39,13 @@ function makeTratamentoSchema(t: (key: string) => string) {
     eficacia: z.string().optional()
   }).superRefine((data, ctx) => {
     if (!data.responsavel) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['responsavel'], message: 'Defina quem executará o tratamento.' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['responsavel'], message: t('fin.riscos.tratForm.responsavelObrigatorio') });
     }
     if (data.responsavel && !isUuid(data.responsavel)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['responsavel'], message: 'Selecione uma pessoa ativa da empresa como responsável.' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['responsavel'], message: t('fin.riscos.tratForm.responsavelInvalido') });
     }
     if (!data.prazo) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['prazo'], message: 'Defina um prazo para acompanhar o tratamento.' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['prazo'], message: t('fin.riscos.tratForm.prazoObrigatorio') });
     }
   });
 }
@@ -299,7 +299,7 @@ export const TratamentoForm = forwardRef<TratamentoFormHandle, TratamentoFormPro
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="space-y-2">
-          <Label htmlFor="responsavel">{t('residuos.risco.responsavel')}</Label>
+          <Label htmlFor="responsavel">{t('residuos.risco.responsavel')} <span className="text-destructive">*</span></Label>
           <UserSelect
             value={form.watch('responsavel') || ''}
             onValueChange={(value) => form.setValue('responsavel', value, { shouldDirty: true })}
@@ -353,7 +353,7 @@ export const TratamentoForm = forwardRef<TratamentoFormHandle, TratamentoFormPro
         </div>
 
         <div className="space-y-2">
-          <Label>{t('campos.risco.prazo')}</Label>
+          <Label>{t('campos.risco.prazo')} <span className="text-destructive">*</span></Label>
           <Popover>
             <PopoverTrigger asChild>
               <Button

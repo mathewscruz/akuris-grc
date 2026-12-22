@@ -37,7 +37,7 @@ export function ScoreRing({ score, sev, size = 68 }: { score: number; sev: Sever
 }
 
 /** Bloco de nível (Inerente/Residual) com badge, score e P×I. */
-export function ScoreBlock({ label, nivel, score, p, i, emptyLabel }: { label: string; nivel?: string | null; score: number; p?: string; i?: string; emptyLabel?: string }) {
+export function ScoreBlock({ label, nivel, score, p, i, emptyLabel, nota }: { label: string; nivel?: string | null; score: number; p?: string; i?: string; emptyLabel?: string; nota?: string }) {
   return (
     <div className="flex-1 min-w-0 bg-card border border-border rounded-lg p-3">
       <div className="text-xs font-semibold text-muted-foreground">{label}</div>
@@ -50,6 +50,7 @@ export function ScoreBlock({ label, nivel, score, p, i, emptyLabel }: { label: s
         <span className="text-lg font-semibold tabular-nums">{score || '—'}</span>
       </div>
       <div className="text-micro text-muted-foreground mt-1">P {p || '—'} × I {i || '—'}</div>
+      {nota && <div className="text-micro text-muted-foreground mt-1" data-testid="score-nota">{nota}</div>}
     </div>
   );
 }

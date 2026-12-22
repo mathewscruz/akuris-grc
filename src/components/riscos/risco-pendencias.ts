@@ -44,3 +44,18 @@ export function resumoDasPendencias(
     .filter(Boolean)
     .join(' · ');
 }
+
+/**
+ * O banco preenche o residual com o inerente quando não há avaliação residual
+ * (tg_risco_calcular). A tela não distingue "herdado" de "avaliado igual"; por
+ * isso só afirma o que vê: os dois são iguais.
+ */
+export function residualIgualAoInerente(r: {
+  probabilidade_inicial?: unknown; impacto_inicial?: unknown;
+  probabilidade_residual?: unknown; impacto_residual?: unknown;
+}): boolean {
+  const n = (v: unknown) => (v === null || v === undefined || v === '' ? null : String(v));
+  const pi = n(r.probabilidade_inicial), ii = n(r.impacto_inicial);
+  if (!pi || !ii) return false;
+  return pi === n(r.probabilidade_residual) && ii === n(r.impacto_residual);
+}

@@ -67,6 +67,9 @@ export default function ControleDialog({ open, onOpenChange, controle, categoria
   const { notify } = useIntegrationNotify();
 
   useEffect(() => {
+    // Só ao abrir: ao fechar, o conteúdo fica até a animação acabar.
+    if (!open) return;
+    setShowIdentErrors(false);
     if (controle) {
       Promise.all([
         supabase.from('controles_riscos').select('risco_id').eq('controle_id', controle.id).maybeSingle(),

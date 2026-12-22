@@ -48,7 +48,8 @@ interface ControlesTestesDialogProps {
 export default function ControlesTestesDialog({ open, onOpenChange, controle, teste }: ControlesTestesDialogProps) {
   const emptyForm = {
     data_teste: formatarDiaParaDB(new Date()),
-    resultado: "eficaz",
+    /* Sem resultado por omissão: quem testa escolhe. */
+    resultado: "",
     observacoes: "",
     evidencias: "",
     testador: "",
@@ -69,6 +70,7 @@ export default function ControlesTestesDialog({ open, onOpenChange, controle, te
   };
   const [formData, setFormData] = useState(emptyForm);
   const [isDirty, setIsDirty] = useState(false);
+  const [faltaResultado, setFaltaResultado] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   const { toast } = useToast();
@@ -86,10 +88,13 @@ export default function ControlesTestesDialog({ open, onOpenChange, controle, te
   const frequencia = controleInfo?.frequencia || null;
 
   useEffect(() => {
+    // Só ao abrir: ao fechar, o conteúdo fica até a animação acabar.
+    if (!open) return;
+    setFaltaResultado(false);
     if (teste) {
       setFormData({
         data_teste: teste.data_teste || formatarDiaParaDB(new Date()),
-        resultado: teste.resultado || "eficaz",
+        resultado: teste.resultado || "",
         observacoes: teste.observacoes || "",
         evidencias: teste.evidencias || "",
         testador: teste.testador || "",
@@ -202,6 +207,7 @@ export default function ControlesTestesDialog({ open, onOpenChange, controle, te
 
   const handleSubmit = () => {
     if (!formData.data_teste || !formData.resultado) {
+      setFaltaResultado(!formData.resultado);
       toast({
         title: t('controlesAuditorias.ctdErrorTitle'),
         description: t('controlesAuditorias.ctdValidationRequired'),
@@ -243,10 +249,10 @@ export default function ControlesTestesDialog({ open, onOpenChange, controle, te
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="resultado">{t('t4.testes.campoResultado')}</Label>
-            <Select value={formData.resultado} onValueChange={(value) => update({ resultado: value })}>
-              <SelectTrigger>
-                <SelectValue />
+            <Label htmlFor="resultado">{t('t4.testes.campoResultado')} <span className="text-destructive">*</span></Label>
+            <Select value={formData.resultado} onValueChange={(value) => { setFaltaResultado(false); update({ resultado: value }); }}>
+              <SelectTrigger id="resultado" aria-invalid={faltaResultado} className={faltaResultado ? 'border-destructive' : undefined}>
+                <SelectValue placeholder={t('t4.testes.escolhaResultado')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="eficaz">{t('t4.testes.resultado.eficaz')}</SelectItem>
@@ -255,6 +261,7 @@ export default function ControlesTestesDialog({ open, onOpenChange, controle, te
                 <SelectItem value="nao_aplicavel">{t('t4.testes.resultado.nao_aplicavel')}</SelectItem>
               </SelectContent>
             </Select>
+            {faltaResultado && <p className="text-sm text-destructive" role="alert">{t('t4.testes.resultadoObrigatorio')}</p>}
           </div>
         </div>
 
