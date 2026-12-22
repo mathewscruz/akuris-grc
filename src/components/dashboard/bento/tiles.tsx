@@ -10,12 +10,12 @@ import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { useGrcMaturityScore } from '@/hooks/useGrcMaturityScore';
 import { useFrameworksOverview } from '@/hooks/useFrameworksOverview';
 import { fetchActivities, type Activity } from '@/components/dashboard/RecentActivities';
-import { IconArrowUp, IconFile, IconShield, IconCheck, IconWarning, IconMessage } from '@/components/icons';
+import { IconArrowUp, IconChartLine, IconFile, IconShield, IconCheck, IconWarning, IconMessage } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { BentoTile, BentoEmpty, CountUp, useMounted } from './BentoTile';
 import { diasAte, severidadeCelula, urgenciaContrato, serieSemanalConformidade, CONTRATO_VIGENTE } from './bento-utils';
 import { FrameworkBadge } from '@/components/frameworks/FrameworkBadge';
-import { GradientScoreRing, GradientScoreArea } from '@/components/charts/ScoreGradient';
+import { GradientScoreRing } from '@/components/charts/ScoreGradient';
 
 const C = {
   good: 'hsl(var(--good))', success: 'hsl(var(--success))', danger: 'hsl(var(--destructive))',
@@ -68,11 +68,18 @@ export function IndiceTile({ delay }: { delay?: number }) {
               </div>
             )}
           </div>
-          {serie.length >= 2 && (
-            <div className="mt-4 w-full shrink-0">
-              <GradientScoreArea data={serie.map((p: any) => ({ label: p.label, value: p.v }))} height={128} />
+          {/*
+            O índice é calculado na hora a partir dos módulos e não fica guardado mês a mês.
+            A série que existe (histórico de conformidade dos frameworks) é outra medida,
+            por isso não é desenhada aqui como se fosse a evolução do índice.
+          */}
+          <div role="note" className="mt-4 flex w-full shrink-0 items-start gap-3 rounded-lg border border-dashed border-border px-4 py-3">
+            <IconChartLine className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">{t('bento.index.historyUnavailable')}</p>
+              <p className="mt-1 text-sm leading-snug text-muted-foreground">{t('bento.index.historyMissing')}</p>
             </div>
-          )}
+          </div>
         </div>
       )}
     </BentoTile>

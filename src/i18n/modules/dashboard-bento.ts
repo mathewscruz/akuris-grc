@@ -9,7 +9,7 @@ export const dashboardBento = {
       activity: { title: 'Atividade recente', desc: 'Últimas movimentações no sistema.', empty: 'Sem movimentações neste período.' },
 
       seeAll: 'Ver todos',
-      index: { title: 'Índice operacional', desc: 'Mede a maturidade de GRC da sua organização.', of100: 'de 100', vsLastMonth: 'em relação ao mês anterior', empty: 'Ainda sem dados suficientes para calcular.' },
+      index: { title: 'Índice operacional', desc: 'Mede a maturidade de GRC da sua organização.', of100: 'de 100', vsLastMonth: 'em relação ao mês anterior', empty: 'Ainda sem dados suficientes para calcular.', historyUnavailable: 'Evolução mensal indisponível', historyMissing: 'O índice é calculado no momento e o valor de cada mês ainda não é guardado. O gráfico de 0 a 100 aparecerá quando houver registro mensal do índice.' },
       risks: { title: 'Riscos', desc: 'Distribuição por probabilidade e impacto.', prob: 'Probabilidade', impact: 'Impacto', empty: 'Cadastre o primeiro risco para ver o mapa.', cell: '{{count}} riscos (P{{p}} × I{{i}})', levels: { vlow: 'Muito baixo', low: 'Baixo', mid: 'Médio', high: 'Alto', vhigh: 'Muito alto' }, sev: { baixo: 'Baixo', medio: 'Médio', alto: 'Alto', critico: 'Crítico' } },
       plans: { title: 'Planos de ação', desc: 'Status de execução dos planos de ação.', onTime: 'No prazo', late: 'Em atraso', done: 'Concluídos', total: 'planos', empty: 'Nenhum plano de ação cadastrado.' },
       incidents: { title: 'Incidentes abertos', desc: 'Em tratamento agora.', inProgress: 'incidentes em tratamento', critical: 'Crítica', high: 'Alta', medium: 'Média', low: 'Baixa', others: 'Outros', empty: 'Nenhum incidente em aberto.' },
@@ -25,7 +25,7 @@ export const dashboardBento = {
       activity: { title: 'Recent activity', desc: 'Latest changes in the system.', empty: 'No activity in this period.' },
 
       seeAll: 'See all',
-      index: { title: 'Operational index', desc: 'Measures your organization GRC maturity.', of100: 'of 100', vsLastMonth: 'vs. last month', empty: 'Not enough data to calculate yet.' },
+      index: { title: 'Operational index', desc: 'Measures your organization GRC maturity.', of100: 'of 100', vsLastMonth: 'vs. last month', empty: 'Not enough data to calculate yet.', historyUnavailable: 'Monthly trend unavailable', historyMissing: 'The index is calculated on the spot and each month\'s value is not stored yet. The 0 to 100 chart will appear once the index is recorded monthly.' },
       risks: { title: 'Risks', desc: 'Distribution by likelihood and impact.', prob: 'Likelihood', impact: 'Impact', empty: 'Add your first risk to see the map.', cell: '{{count}} risks (L{{p}} × I{{i}})', levels: { vlow: 'Very low', low: 'Low', mid: 'Medium', high: 'High', vhigh: 'Very high' }, sev: { baixo: 'Low', medio: 'Medium', alto: 'High', critico: 'Critical' } },
       plans: { title: 'Action plans', desc: 'Action plan execution status.', onTime: 'On time', late: 'Overdue', done: 'Completed', total: 'plans', empty: 'No action plans yet.' },
       incidents: { title: 'Open incidents', desc: 'Currently being handled.', inProgress: 'incidents being handled', critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', others: 'Others', empty: 'No open incidents.' },
