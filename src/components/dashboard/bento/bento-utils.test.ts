@@ -38,18 +38,20 @@ describe('regras do dashboard', () => {
   });
 });
 
-import { serieMensalConformidade } from './bento-utils';
-describe('conformidade mensal dos frameworks', () => {
-  it('mostra só meses com medição, com a última nota de cada framework, de 0 a 100', () => {
-    const serie = serieMensalConformidade([
-      { framework_id: 'a', score: 20, recorded_at: '2026-03-05T12:00:00Z' },
-      { framework_id: 'a', score: 40, recorded_at: '2026-03-20T12:00:00Z' },
-      { framework_id: 'b', score: 80, recorded_at: '2026-05-10T12:00:00Z' },
-      { framework_id: null, score: 99, recorded_at: '2026-06-10T12:00:00Z' },
-    ], 'pt-BR');
-    expect(serie).toEqual([{ label: 'Mar/26', v: 40 }, { label: 'Mai/26', v: 60 }]);
+import { serieMensalIndice, mesUtcAtual } from './bento-utils';
+describe('evolução mensal do índice operacional', () => {
+  it('mostra os meses guardados e o valor atual no mês corrente, sem preencher meses em falta', () => {
+    const serie = serieMensalIndice([
+      { mes: '2026-12-01', valor: 55 },
+      { mes: '2026-11-01', valor: 61 },
+      { mes: '2026-09-01', valor: 48 },
+    ], { mes: '2026-12-01', valor: 64 }, 'pt-BR');
+    expect(serie).toEqual([{ label: 'Set/26', v: 48 }, { label: 'Nov/26', v: 61 }, { label: 'Dez/26', v: 64 }]);
   });
-  it('sem medições não devolve pontos', () => {
-    expect(serieMensalConformidade([], 'pt-BR')).toEqual([]);
+  it('sem histórico mostra só o mês corrente', () => {
+    expect(serieMensalIndice([], { mes: '2026-12-01', valor: 70 }, 'pt-BR')).toEqual([{ label: 'Dez/26', v: 70 }]);
+  });
+  it('usa o mês em UTC', () => {
+    expect(mesUtcAtual(new Date('2026-12-22T17:00:00Z'))).toBe('2026-12-01');
   });
 });

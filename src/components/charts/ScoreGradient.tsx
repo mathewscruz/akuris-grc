@@ -71,7 +71,7 @@ export function GradientScoreArea({ data, height = 128, domain, showTooltip, for
               <stop offset="0%" stopColor={TEAL} /><stop offset="100%" stopColor={GREEN} />
             </linearGradient>
           </defs>
-          <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={16} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} minTickGap={16} interval={showValues ? 0 : undefined} padding={showValues ? { left: 18, right: 18 } : undefined} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />
           {yTicks && <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />}
           {(domain || yTicks) && <YAxis hide={!yTicks} domain={domain ?? [yTicks![0], yTicks![yTicks!.length - 1]]} ticks={yTicks} width={30} axisLine={false} tickLine={false}
             tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: CHART_FONT.axis }} />}

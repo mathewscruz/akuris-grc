@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { formatarDiaParaDB } from '@/lib/date-utils';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { logger } from '@/lib/logger';
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis } from 'recharts';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
@@ -10,10 +11,10 @@ import { AkurisPulse } from '@/components/ui/AkurisPulse';
 import { useGrcMaturityScore } from '@/hooks/useGrcMaturityScore';
 import { useFrameworksOverview } from '@/hooks/useFrameworksOverview';
 import { fetchActivities, type Activity } from '@/components/dashboard/RecentActivities';
-import { IconArrowUp, IconChartLine, IconFile, IconShield, IconCheck, IconWarning, IconMessage } from '@/components/icons';
+import { IconArrowUp, IconFile, IconShield, IconCheck, IconWarning, IconMessage } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { BentoTile, BentoEmpty, CountUp, useMounted } from './BentoTile';
-import { diasAte, severidadeCelula, urgenciaContrato, serieSemanalConformidade, serieMensalConformidade, CONTRATO_VIGENTE } from './bento-utils';
+import { diasAte, severidadeCelula, urgenciaContrato, serieMensalIndice, mesUtcAtual, CONTRATO_VIGENTE } from './bento-utils';
 import { FrameworkBadge } from '@/components/frameworks/FrameworkBadge';
 import { GradientScoreRing, GradientScoreArea } from '@/components/charts/ScoreGradient';
 
@@ -29,24 +30,43 @@ const C = {
 export function IndiceTile({ delay }: { delay?: number }) {
   const { t, locale } = useLanguage();
   const m = useGrcMaturityScore();
+  const qc = useQueryClient();
   const empresaId = useAuth().profile?.empresa_id;
-  const { data: series } = useQuery({
-    queryKey: ['bento-indice-series-conformidade', empresaId, locale],
+  const mesAtual = mesUtcAtual();
+  const temDados = m.status !== 'no_data';
+  const chaveHistorico = ['bento-indice-historico', empresaId];
+  const { data: historico } = useQuery({
+    queryKey: chaveHistorico,
     enabled: !!empresaId,
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
-      const inicio = new Date(); inicio.setMonth(inicio.getMonth() - 5, 1); inicio.setHours(0, 0, 0, 0);
-      const { data, error } = await supabase.from('gap_analysis_score_history')
-        .select('framework_id, score, recorded_at').eq('empresa_id', empresaId!).gte('recorded_at', inicio.toISOString())
-        .order('recorded_at').limit(5000);
+      const { data, error } = await (supabase as any).from('indice_operacional_historico')
+        .select('mes, valor').eq('empresa_id', empresaId!).order('mes', { ascending: false }).limit(6);
       if (error) throw error;
-      return { semanal: serieSemanalConformidade(data ?? [], locale), mensal: serieMensalConformidade(data ?? [], locale) };
+      return (data ?? []) as { mes: string; valor: number }[];
     },
   });
-  const serie = series?.semanal ?? [];
-  const mensal = series?.mensal ?? [];
-  const delta = serie.length >= 2 ? serie[serie.length - 1].v - serie[Math.max(0, serie.length - 5)].v : null;
-  const temDados = m.status !== 'no_data';
+  // Guarda o valor do índice no mês corrente; meses anteriores ficam fechados no banco.
+  const enviado = useRef('');
+  const guardado = historico?.find((h) => h.mes === mesAtual)?.valor;
+  useEffect(() => {
+    const marca = `${empresaId}:${mesAtual}:${m.score}`;
+    if (!empresaId || !historico || m.isLoading || !temDados || guardado === m.score || enviado.current === marca) return;
+    enviado.current = marca;
+    (supabase as any).from('indice_operacional_historico')
+      .upsert({ empresa_id: empresaId, mes: mesAtual, valor: m.score, modulos_com_dados: m.modulesWithData, updated_at: new Date().toISOString() }, { onConflict: 'empresa_id,mes' })
+      .then(({ error }: { error: unknown }) => {
+        if (error) { logger.error('Falha ao guardar o índice operacional do mês', error); return; }
+        qc.setQueryData<{ mes: string; valor: number }[]>(chaveHistorico, (ant) =>
+          [{ mes: mesAtual, valor: m.score }, ...(ant ?? []).filter((h) => h.mes !== mesAtual)]);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [empresaId, historico, m.isLoading, temDados, guardado, m.score, m.modulesWithData, mesAtual]);
+  const mensal = temDados && !m.isLoading && historico ? serieMensalIndice(historico, { mes: mesAtual, valor: m.score }, locale) : [];
+  // Só compara com o mês imediatamente anterior, quando ele tem valor guardado.
+  const mesAnterior = mesUtcAtual(new Date(Date.UTC(Number(mesAtual.slice(0, 4)), Number(mesAtual.slice(5, 7)) - 2, 1)));
+  const anterior = temDados && !m.isLoading ? historico?.find((h) => h.mes === mesAnterior)?.valor ?? null : null;
+  const delta = anterior != null ? m.score - anterior : null;
 
   return (
     <BentoTile title={t('bento.index.title')} description={t('bento.index.desc')} delay={delay}>
@@ -64,30 +84,21 @@ export function IndiceTile({ delay }: { delay?: number }) {
               <div className="max-w-[9rem]">
                 <p className={cn('flex items-center gap-1.5 text-xl font-semibold', delta >= 0 ? 'text-success' : 'text-destructive')}>
                   <IconArrowUp className={cn('h-5 w-5', delta < 0 && 'rotate-180')} />
-                  {delta >= 0 ? '+' : ''}{delta}%
+                  {delta >= 0 ? '+' : ''}{delta}
                 </p>
                 <p className="mt-1 text-sm leading-snug text-muted-foreground">{t('bento.index.vsLastMonth')}</p>
               </div>
             )}
           </div>
-          {/*
-            O índice é calculado na hora a partir dos módulos e não fica guardado mês a mês.
-            O histórico que existe é o da conformidade dos frameworks (Gap Analysis); é esse
-            que se mostra, com o próprio nome, e nunca como evolução do índice.
-          */}
           <div className="mt-4 w-full shrink-0">
             <p className="text-sm font-medium text-foreground">{t('bento.index.trendTitle')}</p>
-            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{t('bento.index.trendNote')}</p>
-            {series && mensal.length === 0 ? (
-              <p role="note" className="mt-3 flex items-start gap-2 rounded-lg border border-dashed border-border px-3 py-2.5 text-sm text-muted-foreground">
-                <IconChartLine className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{t('bento.index.trendEmpty')}
-              </p>
-            ) : mensal.length > 0 && (
+            {mensal.length > 0 && (
               <div className="mt-2" role="img" aria-label={`${t('bento.index.trendTitle')}: ${mensal.map((p) => `${p.label} ${p.v}`).join(', ')}`}>
                 <GradientScoreArea data={mensal.map((p) => ({ label: p.label, value: p.v }))} height={150}
-                  yTicks={[0, 50, 100]} showValues format={(n) => String(Math.round(n))} />
+                  domain={[0, 100]} showValues format={(n) => String(Math.round(n))} />
               </div>
             )}
+            {mensal.length === 1 && <p className="mt-1 text-xs leading-snug text-muted-foreground">{t('bento.index.trendNote')}</p>}
           </div>
         </div>
       )}

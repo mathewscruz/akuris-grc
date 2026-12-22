@@ -60,32 +60,27 @@ export function serieSemanalConformidade(
   });
 }
 
+/** Primeiro dia do mês corrente em UTC (AAAA-MM-01), a mesma referência usada pelo banco. */
+export function mesUtcAtual(agora = new Date()): string {
+  return `${agora.getUTCFullYear()}-${String(agora.getUTCMonth() + 1).padStart(2, '0')}-01`;
+}
+
 /**
- * Série mensal da conformidade média dos frameworks (Gap Analysis). Só entram
- * meses com pelo menos uma medição gravada; nesses meses vale a última nota
- * conhecida de cada framework e depois a média entre eles. Meses sem medição
- * ficam de fora — nada é estimado. Não é o histórico do índice operacional.
+ * Evolução mensal do índice operacional: valores guardados dos últimos 6 meses,
+ * com o mês corrente a valer o índice calculado agora. Meses sem valor guardado
+ * ficam de fora — nada é estimado.
  */
-export function serieMensalConformidade(
-  rows: { framework_id: string | null; score: number | string; recorded_at: string }[],
+export function serieMensalIndice(
+  guardados: { mes: string; valor: number | string }[],
+  atual: { mes: string; valor: number },
   locale = 'pt-BR',
 ): { label: string; v: number }[] {
-  const chave = (iso: string) => { const d = new Date(iso); return d.getFullYear() * 12 + d.getMonth(); };
-  const ordenadas = [...rows].filter((r) => r.framework_id && Number.isFinite(Number(r.score)))
-    .sort((a, b) => a.recorded_at.localeCompare(b.recorded_at));
   const fmt = new Intl.DateTimeFormat(locale, { month: 'short' });
-  const atual = new Map<string, number>();
-  const saida: { label: string; v: number }[] = [];
-  ordenadas.forEach((r, i) => {
-    atual.set(r.framework_id!, Number(r.score));
-    const mes = chave(r.recorded_at);
-    if (i < ordenadas.length - 1 && chave(ordenadas[i + 1].recorded_at) === mes) return;
-    const vals = [...atual.values()];
-    const raw = fmt.format(new Date(Math.floor(mes / 12), mes % 12, 1)).replace('.', '');
-    saida.push({
-      label: `${raw.charAt(0).toUpperCase()}${raw.slice(1)}/${String(Math.floor(mes / 12)).slice(2)}`,
-      v: Math.max(0, Math.min(100, Math.round(vals.reduce((a, b) => a + b, 0) / vals.length))),
-    });
+  const porMes = new Map(guardados.filter((g) => Number.isFinite(Number(g.valor)) && g.mes < atual.mes).map((g) => [g.mes, Number(g.valor)]));
+  porMes.set(atual.mes, atual.valor);
+  return [...porMes.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([mes, valor]) => {
+    const [ano, m] = mes.split('-').map(Number);
+    const raw = fmt.format(new Date(ano, m - 1, 1)).replace('.', '');
+    return { label: `${raw.charAt(0).toUpperCase()}${raw.slice(1)}/${String(ano).slice(2)}`, v: Math.max(0, Math.min(100, Math.round(valor))) };
   });
-  return saida;
 }

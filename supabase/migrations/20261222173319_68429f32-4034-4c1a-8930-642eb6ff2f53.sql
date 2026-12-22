@@ -1,0 +1,1 @@
+REVOKE ALL ON public.indice_operacional_historico FROM anon;

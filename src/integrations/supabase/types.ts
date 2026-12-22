@@ -7377,6 +7377,45 @@ export type Database = {
         }
         Relationships: []
       }
+      indice_operacional_historico: {
+        Row: {
+          created_at: string
+          empresa_id: string
+          id: string
+          mes: string
+          modulos_com_dados: number
+          updated_at: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          empresa_id: string
+          id?: string
+          mes: string
+          modulos_com_dados?: number
+          updated_at?: string
+          valor: number
+        }
+        Update: {
+          created_at?: string
+          empresa_id?: string
+          id?: string
+          mes?: string
+          modulos_com_dados?: number
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "indice_operacional_historico_empresa_id_fkey"
+            columns: ["empresa_id"]
+            isOneToOne: false
+            referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integracao_riscos_sugeridos: {
         Row: {
           alcance: NonNullable<Json>
