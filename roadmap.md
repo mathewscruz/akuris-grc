@@ -30,6 +30,9 @@
 - [x] Relatório executivo do fornecedor (capa, índice, recomendação, radar e matriz)
 - [x] Tela: comprovativos, lacunas, lacunas críticas e alerta de coerência; correção da nota por pergunta
 - [x] Revisão geral: notas 0–10 corrigidas e recalculadas, "Não se aplica" fora da conta, "Sem nota", IA em segundo plano lendo comprovativos, salvamento por pergunta
+- [x] Perguntas: título obrigatório inclusive contra espaços, com erro no campo e foco na criação e edição
+- [x] Templates: nome obrigatório com erro persistente e foco; edição não vira "Novo Template" ao fechar
+- [x] Compilação sem erros; sem testes/navegador e sem gravações, conforme solicitado
 - [ ] Decisão formal (aprovar/ressalvas/reprovar) gravada — precisa de novos campos na base
 - [ ] Pedir evidências só das perguntas fracas, com aviso no sino
 - [ ] Comparação com a avaliação anterior

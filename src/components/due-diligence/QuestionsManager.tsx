@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { IconAdd, IconEdit, IconDelete, IconArrowUp, IconArrowDown, IconWarning } from '@/components/icons';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -56,6 +56,8 @@ export function QuestionsManager({ templateId, templateName }: QuestionsManagerP
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+  const [tituloErro, setTituloErro] = useState(false);
+  const tituloRef = useRef<HTMLInputElement>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean; question: Question | null }>({
     open: false,
     question: null
@@ -89,6 +91,10 @@ export function QuestionsManager({ templateId, templateName }: QuestionsManagerP
   useEffect(() => {
     fetchQuestions();
   }, [templateId]);
+
+  useEffect(() => {
+    if (showDialog) setTituloErro(false);
+  }, [showDialog]);
 
   const fetchQuestions = async () => {
     try {
@@ -124,10 +130,17 @@ export function QuestionsManager({ templateId, templateName }: QuestionsManagerP
       polaridade: 'positiva',
     });
     setEditingQuestion(null);
+    setTituloErro(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!formData.titulo.trim()) {
+      setTituloErro(true);
+      tituloRef.current?.focus();
+      return;
+    }
     
     try {
       const questionData = {
@@ -328,11 +341,23 @@ export function QuestionsManager({ templateId, templateName }: QuestionsManagerP
                 <div className="space-y-2">
                   <Label htmlFor="titulo">{t('dueDiligence.questionsManager.fieldTitle')}</Label>
                   <Input
+                    ref={tituloRef}
                     id="titulo"
                     value={formData.titulo}
-                    onChange={(e) => setFormData(prev => ({ ...prev, titulo: e.target.value }))}
+                    onChange={(e) => {
+                      const titulo = e.target.value;
+                      setFormData(prev => ({ ...prev, titulo }));
+                      if (titulo.trim()) setTituloErro(false);
+                    }}
                     required
+                    aria-invalid={tituloErro}
+                    aria-describedby={tituloErro ? 'titulo-erro' : undefined}
                   />
+                  {tituloErro && (
+                    <p id="titulo-erro" role="alert" className="text-sm text-destructive">
+                      {t('dueDiligence.questionsManager.errorTitleRequired')}
+                    </p>
+                  )}
                 </div>
                 
                 <div className="space-y-2">

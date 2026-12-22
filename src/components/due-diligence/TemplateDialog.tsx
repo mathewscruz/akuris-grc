@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DialogShell } from '@/components/ui/dialog-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,10 +41,14 @@ export function TemplateDialog({
     categoria: 'geral'
   });
   const [loading, setLoading] = useState(false);
+  const [nomeErro, setNomeErro] = useState(false);
+  const nomeRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { t } = useLanguage();
 
   useEffect(() => {
+    if (!open) return;
+    setNomeErro(false);
     if (template && (mode === 'edit' || mode === 'duplicate')) {
       setFormData({
         nome: mode === 'duplicate' ? `${template.nome}${t('dueDiligence.templateDialog.copySuffix')}` : template.nome,
@@ -64,11 +68,8 @@ export function TemplateDialog({
     e.preventDefault();
     
     if (!formData.nome.trim()) {
-      toast({
-        title: t('dueDiligence.templateDialog.errorTitle'),
-        description: t('dueDiligence.templateDialog.errorNameRequiredDescription'),
-        variant: "destructive",
-      });
+      setNomeErro(true);
+      nomeRef.current?.focus();
       return;
     }
 
@@ -216,14 +217,28 @@ export function TemplateDialog({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="nome">{t('dueDiligence.templateDialog.fieldName')}</Label>
+            <Label htmlFor="nome">
+              {t('dueDiligence.templateDialog.fieldName')} <span className="text-destructive">*</span>
+            </Label>
             <Input
+              ref={nomeRef}
               id="nome"
               value={formData.nome}
-              onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+              onChange={(e) => {
+                const nome = e.target.value;
+                setFormData({ ...formData, nome });
+                if (nome.trim()) setNomeErro(false);
+              }}
               placeholder={t('dueDiligence.templateDialog.namePlaceholder')}
               required
+              aria-invalid={nomeErro}
+              aria-describedby={nomeErro ? 'nome-template-erro' : undefined}
             />
+            {nomeErro && (
+              <p id="nome-template-erro" role="alert" className="text-sm text-destructive">
+                {t('dueDiligence.templateDialog.errorNameRequiredDescription')}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">

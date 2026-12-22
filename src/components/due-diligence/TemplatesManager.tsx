@@ -787,13 +787,13 @@ export function TemplatesManager() {
         <div>
           <TemplateDialog
             open={templateDialog.open}
-            onOpenChange={(open) => setTemplateDialog({ open })}
+            onOpenChange={(open) => setTemplateDialog((previous) => ({ ...previous, open }))}
             template={templateDialog.template}
             mode={templateDialog.mode}
             onSuccess={() => {
               queryClient.invalidateQueries({ queryKey: ['due-diligence-templates'] });
               refetch();
-              setTemplateDialog({ open: false });
+              setTemplateDialog((previous) => ({ ...previous, open: false }));
             }}
           />
 
