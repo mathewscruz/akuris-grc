@@ -9,7 +9,7 @@ Nada será publicado nem alterado em registros reais. Correções só de tela e 
 | Incidentes: Editar sobre o título, X sobre Comunicação | O painel reserva um canto pequeno para ações; Incidentes põe ali uma barra larga, que empurra o título e fica sob o X |
 | Flash de detalhe genérico ao fechar | O registro é limpo antes de a animação terminar e o painel mostra o título padrão |
 | "Em Tratamento" fora do filtro | 1 registro gravado como "em tratamento"; a tela o agrupa em "Em investigação" mas exibe "Em Tratamento". "Abertos" conta só o estado "aberto" |
-| Tratamentos/Evidências abrem formulário | Os botões mostram a contagem mas abrem "novo registro" |
+| Tratamentos/Evidências | Os botões mostram a contagem mas abrem "novo registro" |
 | Contagem de tratamentos fica 0 | O detalhe guarda uma cópia do incidente tirada ao abrir; a lista atualiza, a cópia não |
 | Assistente de incidente avança sem Título | Não valida ao trocar de etapa; só ao gravar, e o erro pode ficar numa etapa não visível |
 | Solicitações: 5 pendentes; concluídas "Vencido" | Dois estados ("em andamento", "concluída") não são reconhecidos; tudo que não é atendida/rejeitada conta como pendente e tem o prazo comparado com hoje |
@@ -45,7 +45,7 @@ Nada será publicado nem alterado em registros reais. Correções só de tela e 
 
 ### 3. Privacidade / Solicitações
 Verificação dos dois estados:
-- Nenhuma versão do sistema que encontrei grava "concluída" ou "em andamento" (o desenho original previa pendente, em análise, atendida, rejeitada). São 4 registros de uma única empresa, criados no mesmo dia.
+- Nenhuma versão do sistema que encontrei grava "concluída" ou "em andamento". São 4 registros de uma única empresa, criados no mesmo dia.
 - As 2 "concluídas" têm data de resposta, resposta registrada, identidade verificada ou dispensada e nenhuma recusa. Isso comprova que estão **encerradas com resposta**, não que foram classificadas como "Atendida".
 - As 2 "em andamento" têm responsável e identidade verificada, sem resposta. Isso comprova que estão **em curso**; nada indica se seriam "Em análise" ou "Em execução".
 
@@ -53,13 +53,12 @@ Portanto não converto nem renomeio:
 - Os valores ficam como estão e aparecem com o próprio nome; o filtro passa a oferecê-los quando existirem. "Atendida" continua devolvendo só as atendidas.
 - Agrupamento apenas nos contadores, explicado na tela: **Encerradas** = atendida, rejeitada, concluída; **Em curso** = o resto. "Pendentes" conta só as em curso (3 no caso observado).
 - "Fora do prazo" e "Vencido" valem só para as em curso. Encerradas com resposta posterior ao prazo mostram "Respondida com atraso" (histórico); nas 2 observadas a resposta foi no prazo.
-- Painel de pendências e relatório usam o mesmo agrupamento.
 
 ### 4. ISO/IEC 27001
 - Mesma ordem (a da norma) e mesma numeração na lateral e no conteúdo; legendas "avaliados de aplicáveis" e "conformes de aplicáveis".
 - Tabela recolhe colunas secundárias em larguras menores e sinaliza rolagem horizontal quando existir.
 - Voltar de um requisito reabre a mesma categoria e posição.
-- Aviso de que os indicadores são do framework inteiro quando há filtro.
+- Aviso "indicadores do framework inteiro" quando há filtro.
 
 ### 5. Rótulos legíveis
 - Controles (exportações e detalhe) e todos os modelos de relatório, na prévia e no PDF.
@@ -85,19 +84,18 @@ Fatos corrigidos:
 
 Sugestões (sem mudar regra nem banco):
 - Licenças: cartão "Com data vencida", marca "Venceu há N dias" e filtro com o mesmo total do cartão; status cadastrado intacto.
-- Trilha: mostrar as manutenções do ativo como eventos, lidas da lista de manutenções. Registrá-las na auditoria exigiria mudança no banco e fica fora deste plano.
+- Trilha: mostrar as manutenções do ativo como eventos, lidas da lista de manutenções (registrá-las na auditoria exigiria mudança no banco; fora deste plano).
 - Ficha de Software: rever quais campos fazem sentido para esse tipo, depois de eu listar os que hoje aparecem.
 
 ### 9. Demais melhorias
 - Avaliação de requisito: aviso não bloqueante quando faltar justificativa ou evidência.
-- Auditoria concluída com itens pendentes mostra "Concluída · N itens pendentes".
-- Latência: medir a navegação nos módulos principais e relatar; só otimizo o que a medição apontar.
+- Auditoria concluída com itens pendentes mostra "Concluída · N itens pendentes" (só sinaliza; não bloqueia).
+- Latência: medir a navegação e relatar; só otimizo o que a medição apontar.
 
 ## Dúvidas registradas
 - "Riscos ativos" deve contar rascunhos? Mantenho e explicito; excluir seria mudança de regra.
 - Solicitações: tratar "Concluída" como encerrada apoia-se nos campos de resposta, não em regra declarada. Converter esses registros é decisão da empresa.
 - Origem do "em tratamento" em Incidentes (o formulário atual não o oferece): vou identificar e relatar.
-- Auditorias concluídas com pendências: apenas sinalizo; bloquear seria mudança de regra.
 
 ## Testes de regressão
 Um teste por regra, com dados fictícios:
@@ -119,4 +117,4 @@ Um teste por regra, com dados fictícios:
 - `PlanoAcaoDialog`: snapshot dos valores do reset. `RiscoFormWizard`: helper puro de pendências.
 - `LicencaDialog` com zod; `useLicencasStats` e alerta ignoram `cancelada`.
 - `AtivoFicha` título por `tipo`; `TrilhaAuditoriaAtivos` formata diffs e une `ativos_manutencoes` por `empresa_id` + ativo.
-- Textos em pt e en via `t()`; sem sessão autenticada de teste, a responsividade é coberta por teste de componente.
+- Textos em pt e en via `t()`.
