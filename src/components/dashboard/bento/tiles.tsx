@@ -102,14 +102,12 @@ export function IndiceTile({ delay }: { delay?: number }) {
             )}
           </div>
           <div className="mt-4 w-full shrink-0">
-            <p className="text-sm font-medium text-foreground">{t('bento.index.trendTitle')}</p>
             {mensal.length > 0 && (
               <div className="mt-2" role="img" aria-label={`${t('bento.index.trendTitle')}: ${mensal.map((p) => `${p.label} ${p.v}`).join(', ')}`}>
                 <GradientScoreArea data={mensal.map((p) => ({ label: p.label, value: p.v }))} height={150}
                   domain={[0, 100]} showValues showTooltip tooltipLabel={t('bento.index.title')} format={(n) => String(Math.round(n))} />
               </div>
             )}
-            {mensal.some((p) => p.repetido) && <p className="mt-1 text-xs leading-snug text-muted-foreground">{t('bento.index.trendNote')}</p>}
           </div>
         </div>
       )}
