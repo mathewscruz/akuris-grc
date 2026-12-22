@@ -5,7 +5,6 @@ import { norm } from '@/lib/metrics';
 import { useListState } from '@/hooks/useListState';
 import { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { pilotoAtivoNaPrevia } from '@/lib/piloto-previa';
 import { useRecorteDaUrl } from '@/hooks/useRecorteDaUrl';
 import { IncidentesAreaDeTrabalho } from '@/components/incidentes/IncidentesAreaDeTrabalho';
 import { useFocusRow } from '@/hooks/useFocusRow';
@@ -106,15 +105,14 @@ export default function Incidentes() {
   const [detalheId, setDetalheId] = useState<string | null>(null);
   const [detalheTab, setDetalheTab] = useState('visao');
   /*
-    Piloto (só na prévia, só neste módulo): abrir um incidente troca a tabela
-    por uma área de trabalho — lista compacta dos resultados filtrados e a
-    ficha ao lado. Fora da prévia continua o painel lateral de sempre.
+    Piloto (só neste módulo, na prévia e no site publicado): abrir um
+    incidente troca a tabela por uma área de trabalho — lista compacta dos
+    resultados filtrados e a ficha ao lado.
   */
-  const piloto = useMemo(() => pilotoAtivoNaPrevia(), []);
   const posicaoTabela = useRef(0);
   const ultimoAberto = useRef<string | null>(null);
   const setDetalheIncidente = (i: Incidente | null) => {
-    if (i && !detalheId && piloto) posicaoTabela.current = document.querySelector('main')?.scrollTop ?? 0;
+    if (i && !detalheId) posicaoTabela.current = document.querySelector('main')?.scrollTop ?? 0;
     if (i) ultimoAberto.current = i.id;
     setDetalheId(i?.id ?? null);
     setDetalheTab('visao');
@@ -269,7 +267,7 @@ export default function Incidentes() {
 
   // A lista da área de trabalho é a da tabela: mesmos filtros, mesma ordem, mesmo recorte.
   const listaDaArea = recorte.ids ? sortedIncidentes.filter((i) => recorte.ids!.has(i.id)) : sortedIncidentes;
-  const areaAberta = piloto && !!detalheIncidente;
+  const areaAberta = !!detalheIncidente;
   const filtrosAtivos = [statusFilter, tipoFilter, criticidadeFilter].filter((v) => v !== 'todos').length + (searchTerm.trim() ? 1 : 0);
   const areaEstava = useRef(false);
   useLayoutEffect(() => {

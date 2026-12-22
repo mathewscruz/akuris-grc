@@ -101,8 +101,8 @@
 - [ ] Botões, menus "..." com nome do registo e contraste, tela a tela
 - [ ] Contagem animada na página pública inicial: decidir se também sai
 
-## Piloto — área de trabalho de Incidentes (só na prévia)
+## Piloto — área de trabalho de Incidentes (prévia e site publicado, só neste módulo)
 - [x] Abrir incidente mostra lista compacta dos resultados filtrados + ficha; recolher lista; voltar à tabela com filtros, ordem, página e posição
 - [x] Verificado no navegador com dados fictícios (computador e 390px) e testes dos estados vazio/carregamento/fora do filtro
-- [ ] Aguardando avaliação do utilizador antes de aplicar a outros módulos ou de ligar no site publicado
+- [ ] Aguardando avaliação do utilizador antes de aplicar a outros módulos; ligado também no site publicado para teste em produção (por publicar)
 - [ ] Tema escuro e sessão real da empresa ainda não verificados no piloto
