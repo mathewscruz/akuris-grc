@@ -95,7 +95,7 @@ Sugestões (sem mudar regra nem banco):
 ## Dúvidas registradas
 - "Riscos ativos" deve contar rascunhos? Mantenho e explicito; excluir seria mudança de regra.
 - Solicitações: tratar "Concluída" como encerrada apoia-se nos campos de resposta, não em regra declarada. Converter esses registros é decisão da empresa.
-- Origem do "em tratamento" em Incidentes (o formulário atual não o oferece): vou identificar e relatar.
+- Origem do "em tratamento" em Incidentes: vou identificar e relatar.
 
 ## Testes de regressão
 Um teste por regra, com dados fictícios:
