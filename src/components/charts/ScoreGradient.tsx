@@ -67,7 +67,7 @@ export function GradientScoreArea({ data, height = 128, domain, showTooltip, for
             <linearGradient id={`area-${id}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={GREEN} stopOpacity={0.4} /><stop offset="100%" stopColor={GREEN} stopOpacity={0} />
             </linearGradient>
-            <linearGradient id={`line-${id}`} x1="0" y1="0" x2="1" y2="0">
+            <linearGradient id={`line-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100%" y2="0">
               <stop offset="0%" stopColor={TEAL} /><stop offset="100%" stopColor={GREEN} />
             </linearGradient>
           </defs>
