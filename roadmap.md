@@ -74,3 +74,9 @@
 - [x] Campos obrigatórios revalidam avisos já visíveis ao serem corrigidos, em criação e edição, sem mudar as regras
 - [x] Mensagens associadas aos campos e seletores; preservada a dependência entre Categoria legal e Base legal
 - [x] Compilação sem erros; sem testes, navegador, alterações de registos ou publicação, conforme solicitado
+
+## Privacidade — ROPA: contagem, base legal legada e edição
+- [x] Bases legais gravadas como rótulo são reconhecidas na lista, dossiê e filtro; sem reescrever o banco
+- [x] Edição mostra base legal e titulares gravados (valor fora da lista aparece como "valor atual"); nada muda sem guardar
+- [x] Cartão explica que conta só tratamentos ativos; sem flash de "Novo" ao cancelar
+- [x] Sem testes nem navegador, conforme solicitado

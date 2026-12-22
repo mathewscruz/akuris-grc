@@ -290,6 +290,11 @@ export function RopaTab({
       <span className="inline-flex flex-wrap items-center gap-1.5">
         {mostradas.map((valor) => {
           const { estado, label } = jurisdicao.baseLegal(valor, sensibilidade);
+          const aviso = t(
+            estado === "incompativel"
+              ? "sweepDados.privacidade.baseLegalIncompativel"
+              : "sweepDados.privacidade.baseLegalDesconhecida",
+          );
           return (
             <span key={valor} className="inline-flex items-center gap-1.5">
               <Badge
@@ -300,13 +305,9 @@ export function RopaTab({
                 {label}
               </Badge>
               {estado !== "ok" && (
-                <StatusBadge tone="destructive">
-                  {t(
-                    estado === "incompativel"
-                      ? "sweepDados.privacidade.baseLegalIncompativel"
-                      : "sweepDados.privacidade.baseLegalDesconhecida",
-                  )}
-                </StatusBadge>
+                <span title={`${aviso}: ${valor}`} className="shrink-0 whitespace-nowrap">
+                  <StatusBadge tone="destructive">{aviso}</StatusBadge>
+                </span>
               )}
             </span>
           );

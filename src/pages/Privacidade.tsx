@@ -74,6 +74,7 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useJurisdicao } from "@/hooks/useJurisdicao";
 import { prazoResposta, ehDadoSensivel } from "@/lib/jurisdicao";
+import { chaveDeRotuloSimples } from "@/lib/base-legal-texto";
 import { rotuloCanalSolicitacao } from "@/lib/canal-solicitacao";
 import { usePermissions } from "@/hooks/usePermissions";
 import { exigirLinhas } from "@/lib/supabase-write";
@@ -277,8 +278,11 @@ export default function Privacidade() {
         sensibilidade_maxima: ropaSensivel.has(r.id) ? "sensivel" : "comum",
         // Sempre um array: um registo antigo sem linhas normalizadas continua
         // a valer pela coluna, em vez de ficar sem base legal nenhuma.
-        bases_legais:
-          basesPorRopa[r.id] ?? (r.base_legal ? [r.base_legal] : []),
+        // Rótulo gravado no lugar da chave (registos antigos) é lido como a
+        // chave: só para mostrar e filtrar, o banco não é reescrito.
+        bases_legais: (
+          basesPorRopa[r.id] ?? (r.base_legal ? [r.base_legal] : [])
+        ).map((b: string) => chaveDeRotuloSimples(b) ?? b),
       }));
 
       const dadosEnriquecidos = (dadosRes.data || []).map((dado: any) => ({
@@ -1159,6 +1163,7 @@ export default function Privacidade() {
               key: "ropa",
               label: t("cardsKpi.privacidade.tratamentosAtivos"),
               value: stats.ropaAtivos,
+              hint: t("cardsKpi.privacidade.tratamentosAtivosDica"),
               onClick: () => setActiveTab("ropa"),
             },
             {
@@ -1391,8 +1396,9 @@ export default function Privacidade() {
       <RopaDialog
         isOpen={showRopaDialog}
         onClose={() => {
+          // O registo fica selecionado até à próxima abertura: limpá-lo aqui
+          // trocava o título para "Novo" durante a animação de saída.
           setShowRopaDialog(false);
-          setSelectedRopa(null);
         }}
         onSave={invalidatePrivacidade}
         ropa={selectedRopa}

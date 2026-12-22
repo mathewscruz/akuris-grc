@@ -122,3 +122,18 @@ export function extrairBasesLegais(texto?: string | null): BaseLegalExtraida[] {
 /** `true` quando o texto contém mais do que uma base reconhecida. */
 export const temVariasBases = (texto?: string | null): boolean =>
   extrairBasesLegais(texto).filter((b) => b.chave).length > 1;
+
+/**
+ * A chave do vocabulário quando o texto é APENAS o nome de uma base ("Execução
+ * de contrato", "Obrigação legal"), com ou sem citação do artigo.
+ *
+ * Registos antigos guardaram o rótulo em vez da chave. Só se converte o caso
+ * sem ambiguidade: um texto com âmbito próprio ou com várias bases devolve
+ * null e continua a ser mostrado tal como foi escrito.
+ */
+export function chaveDeRotuloSimples(texto?: string | null): string | null {
+  const bases = extrairBasesLegais(texto);
+  if (bases.length !== 1) return null;
+  const [unica] = bases;
+  return unica.chave && !unica.abrangencia ? unica.chave : null;
+}

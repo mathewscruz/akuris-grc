@@ -14,6 +14,7 @@ import {
   type JurisdicaoCodigo,
   type JurisdicaoConfig,
 } from "@/lib/jurisdicao";
+import { chaveDeRotuloSimples } from "@/lib/base-legal-texto";
 
 /**
  * Jurisdição de proteção de dados da empresa autenticada.
@@ -90,10 +91,26 @@ export function useJurisdicao() {
        * junto com o texto para que a tela possa marcar o que a lei não
        * admite, em vez de o apresentar como se estivesse correto.
        */
-      baseLegal: (valor?: string | null, sensibilidade?: string | null) => {
-        const estado = avaliarBaseLegal(codigo, valor, sensibilidade);
+      baseLegal: (bruto?: string | null, sensibilidade?: string | null) => {
+        // Registos antigos guardam o rótulo ("Execução de contrato") em vez
+        // da chave. Só se o valor cru não for reconhecido é que se tenta lê-lo
+        // como rótulo — sem isto, bases válidas saíam como fora da lei.
+        let valor = bruto;
+        let estado = avaliarBaseLegal(codigo, valor, sensibilidade);
+        if (bruto && estado === "desconhecida") {
+          const chave = chaveDeRotuloSimples(bruto);
+          if (chave) {
+            const lido = avaliarBaseLegal(codigo, chave, sensibilidade);
+            if (lido !== "desconhecida") {
+              valor = chave;
+              estado = lido;
+            }
+          }
+        }
         return {
           estado,
+          /** Chave do vocabulário, quando o valor gravado foi reconhecido. */
+          chave: estado === "desconhecida" ? null : (valor ?? null),
           // Uma base que a lei não conhece é sinalizada pelo `estado`, mas o
           // TEXTO nunca sai cru: saía "obrigacao_legal" e "contrato" em
           // minúscula com underscore, no meio de uma coluna de rótulos.

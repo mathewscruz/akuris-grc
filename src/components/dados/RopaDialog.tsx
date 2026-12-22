@@ -31,6 +31,7 @@ import { RopaCamposDetalhados } from "@/components/dados/RopaCamposDetalhados";
 import { dateFnsLocale, datePattern, parseDataLocal } from "@/lib/date-utils";
 import { useJurisdicao } from "@/hooks/useJurisdicao";
 import { ehDadoSensivel } from "@/lib/jurisdicao";
+import { chaveDeRotuloSimples } from "@/lib/base-legal-texto";
 import { BasesLegaisEditor } from "@/components/dados/BasesLegaisEditor";
 import type { BaseLegalEntrada } from "@/hooks/useRopaBasesLegais";
 
@@ -93,10 +94,14 @@ export function RopaDialog({
    * `ropa` a nulo e nunca mais recarregou — abrir um registo para editar
    * mostrava o formulário VAZIO, e guardar teria apagado o que lá estava.
    */
+  /** Rótulo antigo ("Execução de contrato") lido como a chave do seletor. */
+  const chaveBase = (v?: string | null) =>
+    v ? (chaveDeRotuloSimples(v) ?? v) : "";
+
   const valoresDe = (r: any) => ({
     nome_tratamento: r?.nome_tratamento || "",
     finalidade: r?.finalidade || "",
-    base_legal: r?.base_legal || "",
+    base_legal: chaveBase(r?.base_legal),
     categoria_titulares: r?.categoria_titulares || "",
     origem_dados: r?.origem_dados || "",
     compartilhamento_dados: r?.compartilhamento_dados || "",
@@ -145,7 +150,7 @@ export function RopaDialog({
       setFormData(valoresDe(ropa));
       const fallback = [
         {
-          base_legal: ropa?.base_legal || "",
+          base_legal: chaveBase(ropa?.base_legal),
           justificativa: ropa?.justificativa_base_legal || "",
           abrangencia: ropa?.base_legal ? "Tratamento completo" : "",
         },
@@ -158,7 +163,13 @@ export function RopaDialog({
           .eq("ropa_id", ropa.id)
           .order("ordem")
           .then(({ data }) => {
-            if (data?.length) setBasesLegais(data as BaseLegalEntrada[]);
+            if (data?.length)
+              setBasesLegais(
+                (data as BaseLegalEntrada[]).map((b) => ({
+                  ...b,
+                  base_legal: chaveBase(b.base_legal),
+                })),
+              );
           });
       }
     }
@@ -358,6 +369,32 @@ export function RopaDialog({
     }
   };
 
+  /*
+    Titulares: registos antigos guardam "Clientes" ou texto livre ("Clientes e
+    leads"). O valor gravado nunca é trocado ao abrir — só se escolhe a opção
+    equivalente para o mostrar, ou uma opção própria quando não há equivalente.
+  */
+  const TITULARES = [
+    "clientes",
+    "funcionarios",
+    "fornecedores",
+    "prospects",
+    "parceiros",
+    "visitantes",
+    "outros",
+  ];
+  const semAcento = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
+  const titularGravado = formData.categoria_titulares;
+  const titularOpcao =
+    TITULARES.find((k) => k === semAcento(titularGravado)) ?? titularGravado;
+  const titularForaDaLista =
+    !!titularGravado && !TITULARES.includes(titularOpcao);
+
   return (
     <DialogShell
       open={isOpen}
@@ -425,12 +462,12 @@ export function RopaDialog({
               {t("dadosDashboard.ropaDialog.labelCategoriaTitulares")}
             </Label>
             <Select
-              value={formData.categoria_titulares}
+              value={titularOpcao}
               onValueChange={(value) =>
                 setFormData({ ...formData, categoria_titulares: value })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="categoria_titulares">
                 <SelectValue
                   placeholder={t(
                     "dadosDashboard.ropaDialog.placeholderCategoriaTitulares",
@@ -438,6 +475,12 @@ export function RopaDialog({
                 />
               </SelectTrigger>
               <SelectContent>
+                {titularForaDaLista && (
+                  <SelectItem value={titularGravado}>
+                    {titularGravado} ·{" "}
+                    {t("dadosDashboard.ropaDialog.categoriaValorAtual")}
+                  </SelectItem>
+                )}
                 <SelectItem value="clientes">
                   {t("dadosDashboard.ropaDialog.categoriaClientes")}
                 </SelectItem>
