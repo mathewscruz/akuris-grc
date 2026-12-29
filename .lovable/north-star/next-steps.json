@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "run_id": "01a2c2fc-6431-7390-b9c0-e1ac68fbbb89",
+  "refreshed_at": "2026-12-29T18:09:49.196975639Z",
+  "nudged_at": "2026-12-29T17:45:24.44Z",
+  "title": "Próximos passos: empresas conformes aos frameworks",
+  "period": "22 a 29 de dezembro de 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 23
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "keep-ropa-legal-bases-on-failed-save",
+      "lane": "polish",
+      "title": "Manter as bases legais do ROPA quando o salvamento falhar",
+      "status": "open",
+      "problem": "Quem edita um tratamento no ROPA pode perder as bases legais já salvas",
+      "cause": "Ao salvar, a lista antiga de bases legais é apagada antes de a nova ser gravada; se a gravação falha, aparece um erro e as bases e justificativas anteriores somem.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Proteger as bases legais",
+      "change": "Gravar a nova lista de bases legais de uma só vez, para que um erro deixe a lista anterior intacta.",
+      "message": "Quero que, ao editar um tratamento no ROPA, as bases legais e justificativas anteriores não se percam se o salvamento da nova lista falhar. Hoje a lista antiga é apagada antes da nova ser gravada. Passo keep-ropa-legal-bases-on-failed-save de .lovable/north-star/next-steps.json.",
+      "context": "Achado de código frágil OMGX2TMKBGT3EIPZ. Arquivos: src/hooks/useRopaBasesLegais.ts (linha 75 apaga, linha 83 insere, em chamadas separadas). Correção: substituir as bases ordenadas numa única transação no banco, para que uma falha na inserção desfaça a exclusão e a mudança da base principal projetada. Sem contagem de visitas que meça isto: 23 visitas em 7 dias, nenhuma na área de privacidade."
+    },
+    {
+      "id": "show-ineffective-tests-in-red",
+      "lane": "polish",
+      "title": "Mostrar testes ineficazes com a cor certa em Cobertura de testes",
+      "status": "open",
+      "problem": "Em Cobertura de testes, um teste ineficaz pode parecer bem-sucedido",
+      "cause": "No detalhe de \"Cobertura de testes\", um resultado ineficaz pode aparecer em verde, embora a lista de Testes o marque como ineficaz, e a empresa pode achar que o controle está atendido.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Corrigir as cores dos testes",
+      "change": "Usar no detalhe de Cobertura de testes o mesmo rótulo e cor da lista de Testes para cada resultado.",
+      "message": "Quero que o detalhe de Cobertura de testes mostre cada resultado com o mesmo rótulo e a mesma cor da lista de Testes: hoje um teste ineficaz pode aparecer em verde. Passo show-ineffective-tests-in-red de .lovable/north-star/next-steps.json.",
+      "context": "Achado de código frágil JXR3IPIL4OOUPAIS. Arquivos: src/components/dashboard/KpiDrillDownDrawer.tsx, src/components/governanca/ControlesContent.tsx, src/lib/controle-testes.ts, src/lib/metrics/controles.ts. Confirmado no código: em KpiDrillDownDrawer.tsx (por volta da linha 1451) o tom fica verde quando o texto contém 'efic', o que inclui 'ineficaz'. Correção: usar normalizarResultadoTeste para a interpretação comum nas métricas e resultadoTesteLabel e resultadoTesteTone no detalhe, mantendo explícitas as agregações diferentes (o detalhe pode repetir um controle que o cartão conta uma vez)."
+    },
+    {
+      "id": "filter-ropa-by-every-legal-base",
+      "lane": "polish",
+      "title": "Fazer o filtro de Base legal do ROPA achar todas as bases",
+      "status": "open",
+      "problem": "Quem filtra o ROPA por base legal não encontra todos os tratamentos",
+      "cause": "O filtro de \"Base legal\" só olha a primeira base de cada tratamento, então um tratamento cuja base procurada é a segunda da lista não aparece.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Corrigir o filtro",
+      "change": "Fazer a lista, o filtro e a ficha do ROPA lerem todas as bases legais, até as de registros antigos.",
+      "message": "Quero que a lista, o filtro de Base legal e a ficha do ROPA considerem todas as bases legais de cada tratamento, sem perder as bases dos registros antigos. Passo filter-ropa-by-every-legal-base de .lovable/north-star/next-steps.json.",
+      "context": "Achado de código frágil TA7IAKVBPK5LCSKT. Arquivos: src/components/dados/RopaDialog.tsx, src/hooks/useRopaBasesLegais.ts, src/lib/ropa-dossie-plano.ts, src/pages/Privacidade.tsx. Correção: um único leitor das bases legais ordenadas, com o campo antigo como reserva, compartilhado pela lista, pelo editor e pelo dossiê, mantendo a base principal projetada para quem ainda a usa. Fazer depois de keep-ropa-legal-bases-on-failed-save, que mexe no mesmo arquivo."
+    },
+    {
+      "id": "find-companies-to-offer-a-demo",
+      "lane": "reach",
+      "title": "Montar uma lista de empresas para contatar e oferecer uma demonstração",
+      "status": "open",
+      "why": "O site recebeu 23 visitas em 7 dias, contra 90 na semana anterior, e 20 delas chegaram sem origem conhecida.",
+      "problem": "Poucas empresas chegam ao site para pedir uma demonstração",
+      "cause": "Quase todas as visitas vêm direto, sem uma fonte que traga empresas novas, então poucas chegam ao pedido de demonstração da página inicial.",
+      "kind": "change",
+      "source": "growth",
+      "target": {
+        "metric": "Requisitos marcados como conformes por semana",
+        "window_days": 30
+      },
+      "cta": "Encontrar empresas",
+      "change": "Listar empresas do Brasil e de Portugal que precisam cumprir frameworks e quem decide, para contato.",
+      "message": "Quero encontrar empresas no Brasil e em Portugal que precisam cumprir frameworks de segurança e privacidade, e as pessoas certas para contatar, para oferecer uma demonstração. O site teve só 23 visitas nos últimos 7 dias. Me pergunte antes quais setores e tamanhos de empresa interessam. Passo find-companies-to-offer-a-demo de .lovable/north-star/next-steps.json.",
+      "context": "Visitas de 22 a 29/12/2026: 23 (4 automatizadas fora da conta), 16 na página inicial, 2 em /auth, 2 no painel; Semana anterior: 90 visitas. As contas são criadas pela equipe depois do pedido de demonstração (o formulário da página inicial salva e envia o pedido por e-mail); não há cadastro aberto. Não há pasta de marketing. Skill: find-outreach-contacts; marketing para escolher a mensagem. Os domínios .com.br e .pt já estão ligados."
+    },
+    {
+      "id": "same-score-rule-for-history",
+      "lane": "polish",
+      "title": "Usar a mesma regra na aderência atual e no histórico do Gap Analysis",
+      "status": "open",
+      "problem": "A comparação de 30 dias pode divergir da aderência atual",
+      "cause": "A aderência atual e os pontos diários do histórico são calculados por duas regras separadas; se uma mudar sem a outra, a comparação mostra ganho ou perda que não houve.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Unificar o cálculo",
+      "change": "Calcular a aderência atual e os novos pontos diários pela mesma regra, sem recalcular dias salvos.",
+      "message": "Quero que a aderência atual e os novos pontos do histórico do Gap Analysis usem a mesma regra de cálculo, sem recalcular os dias já registrados, para a comparação de 30 dias não mostrar melhora ou piora que não houve. Passo same-score-rule-for-history de .lovable/north-star/next-steps.json.",
+      "context": "Achado de código frágil GQ5UDABLM3ILDSTL. Arquivos: src/hooks/useMaturityTrend.ts, src/lib/gap-score.ts, supabase/migrations/20260818140100_historico_de_score_do_framework.sql, supabase/migrations/20260909151000_score_and_processing_integrity.sql. Hoje as duas contas seguem as mesmas regras (conforme 100, parcial 50, peso, exclusões da Declaração de Aplicabilidade), então não há divergência visível: o passo evita a próxima. Correção: os scores atuais de frameworks salvos e os novos pontos diários usam o mesmo cálculo do banco, com um teste de paridade para os cálculos locais por categoria e de simulação com dados não salvos."
+    }
+  ]
+}
